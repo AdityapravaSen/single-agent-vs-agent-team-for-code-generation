@@ -6,7 +6,7 @@ Student project, ML Group RPTU Kaiserslautern (AI software engineering), supervi
 
 Multi-agent setups are popular, and they use more tokens. This project tests whether splitting the work across roles (a *planner* and a *coder*) improves code generation, or whether a single agent that plans first does just as well.
 
-**Status (15.11.2026):** Phases 0 and 1 are done, and the code for Phases 2 and 3 is written: the three setups, the prompts, the experiment script and logging. It passes an offline check with a fake model. Next is the dev run on Colab with the real model. See [progress.md](progress.md).
+**Status (15.11.2026):** Phases 0–4 are done. The main run (Qwen2.5-Coder-1.5B-Instruct, 3 setups × 20 tasks × 3 runs) is in [results/main-5e7c865.jsonl](results/main-5e7c865.jsonl). First reading: A 75%, B 67%, C 68% of episodes passed; the differences are not significant, and C used about 2.7× A's tokens. Next is Phase 5: analysis. See [progress.md](progress.md).
 
 ---
 

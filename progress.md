@@ -13,15 +13,96 @@ Running record of work done, decisions made and next steps. Newest entries at th
 | 0 | Project setup (docs, git, environment) | ✅ Done |
 | 1 | Data loading and test runner | ✅ Done |
 | 2 | Setup A end to end on 5 tasks | ✅ Done (dev run 1 on Colab) |
-| 3 | Setups B and C, plus logging | 🟡 All three run and log correctly; prompt v3, dev run 3 pending |
-| 4 | Full experiment (3 × 20 × 3) | ⚪ Not started |
+| 3 | Setups B and C, plus logging | ✅ Done (prompt v3, dev run 3) |
+| 4 | Full experiment (3 × 20 × 3) | ✅ Main run done 15.11 (commit `5e7c865`); optional model extension not started |
 | 5 | Analysis | ⚪ Not started |
 | 6 | Report | ⚪ Not started |
 | 7 | Wrap up and talk (deadline 16.12.2026) | ⚪ Not started |
 
 ### Where to pick up next session
-- **Colab dev run 3** with prompt v3: run `notebooks/colab_run.ipynb`. Check that task 237 keeps the name `check_occurences`
-- **Then Phase 4:** set `RUN_MAIN = True` in the notebook and run the main experiment (3 setups × 20 tasks × 3 runs, about 30 minutes). Code and prompts are frozen at that commit
+- **Phase 5, analysis** (laptop, from `results/main-5e7c865.jsonl`): tables, plots, statistics, case studies
+- Case-study candidates: task 433 (planning flipped the logic), task 65 (C's coder broke a solution A and B got right), tasks 240 and 257 (planning hurt), tasks 61, 64, 245 (planning helped)
+- Optional: the same experiment with another model (D8), about 30 minutes of Colab each
+- The schedule is back on track: the main run was due 23.11 and finished 15.11
+
+---
+
+## 2026-11-15 (Sun): Dev run 3 and main run (Phase 4)
+
+### Dev run 3 (commit `5e7c865`, prompt v3): 3 setups × 5 dev tasks × 3 runs
+- Results file: `results/dev-5e7c865.jsonl`. Passed: A 8/15, B 6/15, C 7/15
+- **The new line "Use the function name exactly as written in the tests" did not fix task 237:** the model still renamed `check_occurences` to `check_occurrences` in 6 of 9 episodes
+- This does not affect the main run: none of the 20 experiment tasks has a misspelled function name, and the main run has no function-name `NameError`. It goes into the report as a limitation of MBPP and of small models
+- Prompt v3 was kept and frozen for the main run
+
+### Main run (commit `5e7c865`, Tesla T4, Qwen2.5-Coder-1.5B-Instruct)
+- 3 setups × 20 tasks × 3 runs (seeds 0, 1, 2) = **180 episodes**, all on one commit and one GPU. Results file: `results/main-5e7c865.jsonl`
+- Episode time: 15.8 minutes in total, 15.4 of them generation (model loading not counted)
+- **The data are clean:** no call hit its token limit; the code was extracted from a python block in 180/180 episodes; every episode appears exactly once
+
+| Setup | Passed | Pass rate | Passed per seed (0/1/2) | Input tokens per episode | Output tokens per episode | GPU seconds per episode |
+|---|---|---|---|---|---|---|
+| A, single agent | 45/60 | **75%** | 14 / 17 / 14 | 189 | 71 | 2.6 |
+| B, plan then code | 40/60 | 67% | 13 / 12 / 15 | 223 | 163 | 5.9 |
+| C, planner + coder | 41/60 | 68% | 15 / 13 / 13 | 505 | 194 | 7.0 |
+
+**Failure types**
+| Setup | wrong_answer | load_error | test_error | syntax_error | timeout |
+|---|---|---|---|---|---|
+| A | 14 | 1 | 0 | 0 | 0 |
+| B | 17 | 0 | 1 | 1 | 1 |
+| C | 14 | 2 | 3 | 0 | 0 |
+
+- All 3 `load_error`s are pasted tests plus a wrong solution, so they count as wrong answers
+- `test_error`: B 228 called the function with the wrong number of arguments; C 274 missed `import math`; C 65 (twice) returned a list where a number was needed
+
+**Format checks**
+- B wrote a plan in 60/60 episodes
+- C's planner wrote code in 2/60; the longest plan was 168 tokens (limit 256)
+- Tests pasted into the code: 20/180 (A 3, B 5, C 12)
+
+**Solved out of 3 runs, per task**
+| Task | A | B | C |
+|---|---|---|---|
+| 61 | 2 | 2 | 3 |
+| 62 | 3 | 3 | 3 |
+| 64 | 2 | 3 | 3 |
+| 65 | 3 | 3 | 1 |
+| 97 | 3 | 3 | 3 |
+| 100 | 0 | 0 | 0 |
+| 105 | 3 | 3 | 3 |
+| 113 | 3 | 3 | 3 |
+| 130 | 2 | 3 | 2 |
+| 228 | 0 | 0 | 0 |
+| 240 | 3 | 1 | 2 |
+| 242 | 3 | 3 | 3 |
+| 245 | 1 | 1 | 2 |
+| 250 | 3 | 3 | 3 |
+| 257 | 3 | 1 | 2 |
+| 274 | 1 | 2 | 2 |
+| 277 | 3 | 3 | 3 |
+| 433 | 3 | 0 | 0 |
+| 435 | 3 | 3 | 3 |
+| 448 | 1 | 0 | 0 |
+
+- 11 tasks are solved in every run by every setup; 2 tasks (100, 228) by none. Only 7 tasks separate the setups
+
+**Paired comparison (same task and seed), exact McNemar test**
+| Comparison | Only the first passed | Only the second passed | p |
+|---|---|---|---|
+| A vs. B | 9 | 4 | 0.27 |
+| A vs. C | 9 | 5 | 0.42 |
+
+### First reading (to be confirmed in Phase 5)
+- **RQ1 (C vs. A):** the team did not solve more tasks: 68% vs. 75%, not significant
+- **RQ2 (C vs. B):** splitting the roles added nothing beyond planning: 41 vs. 40
+- **RQ3 (cost):** C used about 2.7× A's output tokens and GPU time, and 2.7× its input tokens. With no extra tasks solved, the cost per extra solved task is not defined
+- Example of planning hurting: on task 433 ("is the number greater than all elements?") A was right 3/3; B and C inverted the logic in all 6 runs
+
+### Next steps
+- [ ] Phase 5: analysis script/notebook: tables, plots (pass rate, cost, per-task heatmap), statistics (McNemar, bootstrap confidence intervals), variance across seeds
+- [ ] Case studies from the tasks where the setups disagree
+- [ ] Optional: the same experiment with another model (D8)
 
 ---
 

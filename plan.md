@@ -117,13 +117,13 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 - [x] Offline check with a fake model (`scripts/check_pipeline.py`): extraction, the three setups, logging, resume
 - [x] Dry run on Colab: all 3 setups × 5 dev tasks × 1 run; read the outputs with `scripts/show_results.py` (15.11, dev run 1: the pipeline works)
 - [x] Dev run 2 after the prompt revision (5 dev tasks × 3 runs): B planned 15/15; C's planner wrote no code and stayed under its limit 15/15
-- [ ] Dev run 3 with prompt v3 ("use the function name exactly as written in the tests"): the model must keep MBPP's spelling of the function name
+- [x] Dev run 3 with prompt v3 ("use the function name exactly as written in the tests"). The model still renamed `check_occurences` in 6/9 episodes; no main task is affected, so prompt v3 was frozen. Noted as a limitation
 
 **Milestone, Monday 16.11:** all three setups run and log correctly.
 
 ### Phase 4: Full experiment (Week 3: 16.11–22.11)
-- [ ] Main run (notebook cell with `RUN_MAIN = True`): **3 setups × 20 tasks × 3 runs = 180 episodes** (≈ 240 model calls: A and B make 1 per episode, C makes 2; about 60 min on a T4)
-- [ ] Freeze the code and prompts before the run; record the git commit hash, library versions and GPU type in the results
+- [x] Main run (notebook cell with `RUN_MAIN = True`): **3 setups × 20 tasks × 3 runs = 180 episodes** (240 model calls). Done 15.11; 15.8 minutes of episode time (15.4 of it generation), not counting model loading: `results/main-5e7c865.jsonl`. Passed: A 45/60, B 40/60, C 41/60
+- [x] Freeze the code and prompts before the run; record the git commit hash, library versions and GPU type in the results (commit `5e7c865`, Tesla T4, recorded in every line)
 - [ ] Optional extension (D8), only after the main run is complete: the same experiment with Llama 3.2 1B, Gemma 3 1B and Qwen3-0.6B, about 1 h of Colab each, with the same frozen code and prompts
   - Extra analysis: does the team effect (C vs. A, C vs. B) hold across models?
 
