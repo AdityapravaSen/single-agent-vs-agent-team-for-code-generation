@@ -87,11 +87,12 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 - [x] Hugging Face account and token (local `hf auth login`, Colab `HF_TOKEN` secret); Gemma 3 and Llama 3.2 access accepted (07.11)
 
 ### Phase 1: Data and test runner (Week 1)
-- [ ] `src/data.py`: load MBPP and select 20 tasks with a fixed seed (D1, D2); start with 5 tasks for development
-- [ ] `src/executor.py`: sandboxed test runner (D9)
-  - builds a program from setup code/imports, the generated code and the asserts
-  - returns pass/fail per assert plus the error type (syntax error, assertion error, timeout, runtime error)
-- [ ] Sanity check: MBPP's reference `code` must pass 100% of its own tests
+- [x] `src/data.py`: load MBPP and select 20 tasks with a fixed seed (D1, D2). Done 15.11: seed 42 → `data/tasks.json`
+- [x] `src/executor.py`: test runner (D9)
+  - runs the imports, the generated code and each assert in a separate Python process (temp directory, no stdin, 10 s limit)
+  - returns pass/fail per assert plus a status: `pass`, `wrong_answer`, `test_error`, `load_error`, `syntax_error`, `timeout`, `crash`
+  - guards against hangs and crashes; it is not a security sandbox, so model output runs on Colab
+- [x] Sanity check (`scripts/check_executor.py`): 257/257 reference solutions pass their own tests; five kinds of bad code get the right status
 
 ### Phase 2: Setup A, end to end (Week 1 → early Week 2)
 - [ ] `src/model.py`: load the model and tokenizer, generate with a chat template, count tokens, time each call (with `torch.cuda.synchronize()`)
@@ -159,7 +160,7 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 ├── progress.md
 ├── requirements.txt
 ├── configs/              # experiment configs (model, decoding, tasks)
-├── data/tasks.json       # the 20 selected task IDs
+├── data/tasks.json       # the 20 selected tasks (prompt, tests, reference solution)
 ├── prompts/              # prompt templates for A, B, C (planner, coder)
 ├── src/
 │   ├── data.py

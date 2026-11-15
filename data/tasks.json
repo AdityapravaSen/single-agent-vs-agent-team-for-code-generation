@@ -1,0 +1,230 @@
+{
+  "dataset": "google-research-datasets/mbpp",
+  "config": "sanitized",
+  "split": "test",
+  "pool_size": 257,
+  "seed": 42,
+  "n": 20,
+  "tasks": [
+    {
+      "task_id": 61,
+      "prompt": "Write a python function to count the number of substrings with the sum of digits equal to their length.",
+      "test_imports": [],
+      "test_list": [
+        "assert count_Substrings('112112') == 6",
+        "assert count_Substrings('111') == 6",
+        "assert count_Substrings('1101112') == 12"
+      ],
+      "reference_code": "from collections import defaultdict\ndef count_Substrings(s):\n    n = len(s)\n    count,sum = 0,0\n    mp = defaultdict(lambda : 0)\n    mp[0] += 1\n    for i in range(n):\n        sum += ord(s[i]) - ord('0')\n        count += mp[sum - (i + 1)]\n        mp[sum - (i + 1)] += 1\n    return count"
+    },
+    {
+      "task_id": 62,
+      "prompt": "Write a python function to find smallest number in a list.",
+      "test_imports": [],
+      "test_list": [
+        "assert smallest_num([10, 20, 1, 45, 99]) == 1",
+        "assert smallest_num([1, 2, 3]) == 1",
+        "assert smallest_num([45, 46, 50, 60]) == 45"
+      ],
+      "reference_code": "def smallest_num(xs):\n  return min(xs)\n"
+    },
+    {
+      "task_id": 64,
+      "prompt": "Write a function to sort a list of tuples using the second value of each tuple.",
+      "test_imports": [],
+      "test_list": [
+        "assert subject_marks([('English', 88), ('Science', 90), ('Maths', 97), ('Social sciences', 82)])==[('Social sciences', 82), ('English', 88), ('Science', 90), ('Maths', 97)]",
+        "assert subject_marks([('Telugu',49),('Hindhi',54),('Social',33)])==([('Social',33),('Telugu',49),('Hindhi',54)])",
+        "assert subject_marks([('Physics',96),('Chemistry',97),('Biology',45)])==([('Biology',45),('Physics',96),('Chemistry',97)])"
+      ],
+      "reference_code": "def subject_marks(subjectmarks):\n#subject_marks = [('English', 88), ('Science', 90), ('Maths', 97), ('Social sciences', 82)])\n subjectmarks.sort(key = lambda x: x[1])\n return subjectmarks"
+    },
+    {
+      "task_id": 65,
+      "prompt": "Write a function to flatten a list and sum all of its elements.",
+      "test_imports": [],
+      "test_list": [
+        "assert recursive_list_sum(([1, 2, [3,4],[5,6]]))==21",
+        "assert recursive_list_sum(([7, 10, [15,14],[19,41]]))==106",
+        "assert recursive_list_sum(([10, 20, [30,40],[50,60]]))==210"
+      ],
+      "reference_code": "def recursive_list_sum(data_list):\n\ttotal = 0\n\tfor element in data_list:\n\t\tif type(element) == type([]):\n\t\t\ttotal = total + recursive_list_sum(element)\n\t\telse:\n\t\t\ttotal = total + element\n\treturn total"
+    },
+    {
+      "task_id": 97,
+      "prompt": "Write a function to find frequency of each element in a flattened list of lists, returned in a dictionary.",
+      "test_imports": [],
+      "test_list": [
+        "assert frequency_lists([[1, 2, 3, 2], [4, 5, 6, 2], [7, 8, 9, 5]])=={1: 1, 2: 3, 3: 1, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1, 9: 1}",
+        "assert frequency_lists([[1,2,3,4],[5,6,7,8],[9,10,11,12]])=={1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1,10:1,11:1,12:1}",
+        "assert frequency_lists([[20,30,40,17],[18,16,14,13],[10,20,30,40]])=={20:2,30:2,40:2,17: 1,18:1, 16: 1,14: 1,13: 1, 10: 1}"
+      ],
+      "reference_code": "def frequency_lists(list1):\n    list1 = [item for sublist in list1 for item in sublist]\n    dic_data = {}\n    for num in list1:\n        if num in dic_data.keys():\n            dic_data[num] += 1\n        else:\n            key = num\n            value = 1\n            dic_data[key] = value\n    return dic_data\n"
+    },
+    {
+      "task_id": 100,
+      "prompt": "Write a function to find the next smallest palindrome of a specified integer, returned as an integer.",
+      "test_imports": [],
+      "test_list": [
+        "assert next_smallest_palindrome(99)==101",
+        "assert next_smallest_palindrome(1221)==1331",
+        "assert next_smallest_palindrome(120)==121"
+      ],
+      "reference_code": "import sys\ndef next_smallest_palindrome(num):\n    numstr = str(num)\n    for i in range(num+1,sys.maxsize):\n        if str(i) == str(i)[::-1]:\n            return i"
+    },
+    {
+      "task_id": 105,
+      "prompt": "Write a python function to count true booleans in the given list.",
+      "test_imports": [],
+      "test_list": [
+        "assert count([True,False,True]) == 2",
+        "assert count([False,False]) == 0",
+        "assert count([True,True,True]) == 3"
+      ],
+      "reference_code": "def count(lst):   \n    return sum(lst) "
+    },
+    {
+      "task_id": 113,
+      "prompt": "Write a function to check if a string represents an integer or not.",
+      "test_imports": [],
+      "test_list": [
+        "assert check_integer(\"python\")==False",
+        "assert check_integer(\"1\")==True",
+        "assert check_integer(\"12345\")==True"
+      ],
+      "reference_code": "def check_integer(text):\n text = text.strip()\n if len(text) < 1:\n    return None\n else:\n     if all(text[i] in \"0123456789\" for i in range(len(text))):\n          return True\n     elif (text[0] in \"+-\") and \\\n         all(text[i] in \"0123456789\" for i in range(1,len(text))):\n         return True\n     else:\n        return False"
+    },
+    {
+      "task_id": 130,
+      "prompt": "Write a function to find the item with maximum frequency in a given list.",
+      "test_imports": [],
+      "test_list": [
+        "assert max_occurrences([2,3,8,4,7,9,8,2,6,5,1,6,1,2,3,2,4,6,9,1,2])==2",
+        "assert max_occurrences([2,3,8,4,7,9,8,7,9,15,14,10,12,13,16,18])==8",
+        "assert max_occurrences([10,20,20,30,40,90,80,50,30,20,50,10])==20"
+      ],
+      "reference_code": "from collections import defaultdict\ndef max_occurrences(nums):\n    dict = defaultdict(int)\n    for i in nums:\n        dict[i] += 1\n    result = max(dict.items(), key=lambda x: x[1]) \n    return result[0]"
+    },
+    {
+      "task_id": 228,
+      "prompt": "Write a python function to check whether all the bits are unset in the given range or not.",
+      "test_imports": [],
+      "test_list": [
+        "assert all_Bits_Set_In_The_Given_Range(4,1,2) == True",
+        "assert all_Bits_Set_In_The_Given_Range(17,2,4) == True",
+        "assert all_Bits_Set_In_The_Given_Range(39,4,6) == False"
+      ],
+      "reference_code": "def all_Bits_Set_In_The_Given_Range(n,l,r):  \n    num = (((1 << r) - 1) ^ ((1 << (l - 1)) - 1)) \n    new_num = n & num\n    if (new_num == 0): \n        return True\n    return False"
+    },
+    {
+      "task_id": 240,
+      "prompt": "Write a function that takes in two lists and replaces the last element of the first list with the elements of the second list.",
+      "test_imports": [],
+      "test_list": [
+        "assert replace_list([1, 3, 5, 7, 9, 10],[2, 4, 6, 8])==[1, 3, 5, 7, 9, 2, 4, 6, 8]",
+        "assert replace_list([1,2,3,4,5],[5,6,7,8])==[1,2,3,4,5,6,7,8]",
+        "assert replace_list([\"red\",\"blue\",\"green\"],[\"yellow\"])==[\"red\",\"blue\",\"yellow\"]"
+      ],
+      "reference_code": "def replace_list(list1,list2):\n list1[-1:] = list2\n replace_list=list1\n return replace_list\n"
+    },
+    {
+      "task_id": 242,
+      "prompt": "Write a function to count the total number of characters in a string.",
+      "test_imports": [],
+      "test_list": [
+        "assert count_charac(\"python programming\")==18",
+        "assert count_charac(\"language\")==8",
+        "assert count_charac(\"words\")==5"
+      ],
+      "reference_code": "def count_charac(str1):\n total = 0\n for i in str1:\n    total = total + 1\n return total"
+    },
+    {
+      "task_id": 245,
+      "prompt": "Write a function that takes an array and finds the maximum sum of a bitonic subsequence for the given array, where a sequence is bitonic if it is first increasing and then decreasing.",
+      "test_imports": [],
+      "test_list": [
+        "assert max_sum([1, 15, 51, 45, 33, 100, 12, 18, 9]) == 194",
+        "assert max_sum([80, 60, 30, 40, 20, 10]) == 210",
+        "assert max_sum([2, 3 ,14, 16, 21, 23, 29, 30]) == 138"
+      ],
+      "reference_code": "def max_sum(arr): \n\tMSIBS = arr[:] \n\tfor i in range(len(arr)): \n\t\tfor j in range(0, i): \n\t\t\tif arr[i] > arr[j] and MSIBS[i] < MSIBS[j] + arr[i]: \n\t\t\t\tMSIBS[i] = MSIBS[j] + arr[i] \n\tMSDBS = arr[:] \n\tfor i in range(1, len(arr) + 1): \n\t\tfor j in range(1, i): \n\t\t\tif arr[-i] > arr[-j] and MSDBS[-i] < MSDBS[-j] + arr[-i]: \n\t\t\t\tMSDBS[-i] = MSDBS[-j] + arr[-i] \n\tmax_sum = float(\"-Inf\") \n\tfor i, j, k in zip(MSIBS, MSDBS, arr): \n\t\tmax_sum = max(max_sum, i + j - k) \n\treturn max_sum"
+    },
+    {
+      "task_id": 250,
+      "prompt": "Write a python function that takes in a tuple and an element and counts the occcurences of the element in the tuple.",
+      "test_imports": [],
+      "test_list": [
+        "assert count_X((10, 8, 5, 2, 10, 15, 10, 8, 5, 8, 8, 2),4) == 0",
+        "assert count_X((10, 8, 5, 2, 10, 15, 10, 8, 5, 8, 8, 2),10) == 3",
+        "assert count_X((10, 8, 5, 2, 10, 15, 10, 8, 5, 8, 8, 2),8) == 4"
+      ],
+      "reference_code": "def count_X(tup, x): \n    count = 0\n    for ele in tup: \n        if (ele == x): \n            count = count + 1\n    return count "
+    },
+    {
+      "task_id": 257,
+      "prompt": "Write a function that takes in two numbers and returns a tuple with the second number and then the first number.",
+      "test_imports": [],
+      "test_list": [
+        "assert swap_numbers(10,20)==(20,10)",
+        "assert swap_numbers(15,17)==(17,15)",
+        "assert swap_numbers(100,200)==(200,100)"
+      ],
+      "reference_code": "def swap_numbers(a,b):\n temp = a\n a = b\n b = temp\n return (a,b)"
+    },
+    {
+      "task_id": 274,
+      "prompt": "Write a python function that takes in a positive integer n and finds the sum of even index binomial coefficients.",
+      "test_imports": [],
+      "test_list": [
+        "assert even_binomial_Coeff_Sum(4) == 8",
+        "assert even_binomial_Coeff_Sum(6) == 32",
+        "assert even_binomial_Coeff_Sum(2) == 2"
+      ],
+      "reference_code": "import math  \ndef even_binomial_Coeff_Sum( n): \n    return (1 << (n - 1)) "
+    },
+    {
+      "task_id": 277,
+      "prompt": "Write a function that takes in a dictionary and integer n and filters the dictionary to only include entries with values greater than or equal to n.",
+      "test_imports": [],
+      "test_list": [
+        "assert dict_filter({'Cierra Vega': 175, 'Alden Cantrell': 180, 'Kierra Gentry': 165, 'Pierre Cox': 190},170)=={'Cierra Vega': 175, 'Alden Cantrell': 180, 'Pierre Cox': 190}",
+        "assert dict_filter({'Cierra Vega': 175, 'Alden Cantrell': 180, 'Kierra Gentry': 165, 'Pierre Cox': 190},180)=={ 'Alden Cantrell': 180, 'Pierre Cox': 190}",
+        "assert dict_filter({'Cierra Vega': 175, 'Alden Cantrell': 180, 'Kierra Gentry': 165, 'Pierre Cox': 190},190)=={ 'Pierre Cox': 190}"
+      ],
+      "reference_code": "def dict_filter(dict,n):\n result = {key:value for (key, value) in dict.items() if value >=n}\n return result"
+    },
+    {
+      "task_id": 433,
+      "prompt": "Write a function to check whether the entered number is greater than the elements of the given array.",
+      "test_imports": [],
+      "test_list": [
+        "assert check_greater([1, 2, 3, 4, 5], 4) == False",
+        "assert check_greater([2, 3, 4, 5, 6], 8) == True",
+        "assert check_greater([9, 7, 4, 8, 6, 1], 11) == True"
+      ],
+      "reference_code": "def check_greater(arr, number):\n  arr.sort()\n  return number > arr[-1]"
+    },
+    {
+      "task_id": 435,
+      "prompt": "Write a python function to find the last digit of a given number.",
+      "test_imports": [],
+      "test_list": [
+        "assert last_Digit(123) == 3",
+        "assert last_Digit(25) == 5",
+        "assert last_Digit(30) == 0"
+      ],
+      "reference_code": "def last_Digit(n) :\n    return (n % 10) "
+    },
+    {
+      "task_id": 448,
+      "prompt": "Write a function to calculate the sum of perrin numbers.",
+      "test_imports": [],
+      "test_list": [
+        "assert cal_sum(9) == 49",
+        "assert cal_sum(10) == 66",
+        "assert cal_sum(11) == 88"
+      ],
+      "reference_code": "def cal_sum(n): \n\ta = 3\n\tb = 0\n\tc = 2\n\tif (n == 0): \n\t\treturn 3\n\tif (n == 1): \n\t\treturn 3\n\tif (n == 2): \n\t\treturn 5\n\tsum = 5\n\twhile (n > 2): \n\t\td = a + b \n\t\tsum = sum + d \n\t\ta = b \n\t\tb = c \n\t\tc = d \n\t\tn = n-1\n\treturn sum"
+    }
+  ]
+}

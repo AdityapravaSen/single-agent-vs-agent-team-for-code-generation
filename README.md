@@ -6,7 +6,7 @@ Student project, ML Group RPTU Kaiserslautern (AI software engineering), supervi
 
 Multi-agent setups are popular, and they use more tokens. This project tests whether splitting the work across roles (a *planner* and a *coder*) improves code generation, or whether a single agent that plans first does just as well.
 
-**Status (07.11.2026):** Phase 0 is done: repo, environment and the Colab GPU setup are verified. Next is Phase 1: data loader and sandboxed test runner. See [progress.md](progress.md).
+**Status (15.11.2026):** Phases 0 and 1 are done. The environment is verified, the 20 tasks are fixed in `data/tasks.json`, and the test runner passes its checks (257/257 MBPP reference solutions). Next is Phase 2: Setup A end to end. See [progress.md](progress.md).
 
 ---
 
@@ -59,15 +59,17 @@ Candidates (small, instruction-tuned):
 ## Repository structure
 
 ```
+src/data.py                 loads MBPP and selects the 20 tasks      (exists)
+src/executor.py             runs code against a task's tests         (exists)
+data/tasks.json             the 20 selected tasks (seed 42)          (exists)
 notebooks/                  Colab notebook for GPU runs              (exists)
-scripts/                    helper scripts, e.g. check_env.py        (exists)
+scripts/                    check_env.py, check_executor.py          (exists)
 requirements.txt            generation packages (Colab + local)      (exists)
 requirements-analysis.txt   analysis packages (local only)           (exists)
+src/ (rest)                 model wrapper, code extraction,
+                            setups A/B/C                             (planned)
 configs/                    experiment configs                       (planned)
-data/                       selected task IDs                        (planned)
 prompts/                    prompt templates for each setup and role (planned)
-src/                        data loading, model wrapper, code extraction,
-                            sandboxed test runner, setups A/B/C      (planned)
 results/                    raw JSONL logs                           (planned)
 analysis/                   tables, plots, statistics                (planned)
 report/                     report and slides                        (planned)
@@ -109,6 +111,22 @@ The Qwen models are public and need no token. Llama 3.2 and Gemma 3 are *gated*:
    - **Colab:** 🔑 *Secrets* → add `HF_TOKEN` with *Notebook access* on. The notebook loads it automatically.
 
 Never put the token in a repo file.
+
+## Tasks and test runner
+
+The 20 tasks are fixed in [data/tasks.json](data/tasks.json): a random draw from the 257 tasks of the sanitized MBPP test split, with seed 42. To recreate the file:
+
+```bash
+python -m src.data --n 20 --seed 42
+```
+
+`src/executor.py` runs a solution against a task's tests in a separate Python process with a time limit. It reports one status per solution: `pass`, `wrong_answer`, `test_error`, `load_error`, `syntax_error`, `timeout` or `crash`. To check it (about 1 minute; all 257 reference solutions must pass):
+
+```bash
+python scripts/check_executor.py
+```
+
+The runner guards against hangs and crashes. It is not a security sandbox, so run model output on a disposable machine such as Colab.
 
 ## Running the experiment
 

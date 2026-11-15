@@ -11,7 +11,7 @@ Running record of work done, decisions made and next steps. Newest entries at th
 | Phase | Description | Status |
 |---|---|---|
 | 0 | Project setup (docs, git, environment) | ✅ Done |
-| 1 | Data loading and sandboxed test runner | ⚪ Not started |
+| 1 | Data loading and test runner | ✅ Done |
 | 2 | Setup A end to end on 5 tasks | ⚪ Not started |
 | 3 | Setups B and C, plus logging | ⚪ Not started |
 | 4 | Full experiment (3 × 20 × 3) | ⚪ Not started |
@@ -20,11 +20,56 @@ Running record of work done, decisions made and next steps. Newest entries at th
 | 7 | Wrap up and talk (deadline 16.12.2026) | ⚪ Not started |
 
 ### Where to pick up next session
-- **Phase 1** (CPU only, on the laptop):
-  - `src/data.py`: load the sanitized test split and select tasks with a fixed seed → `data/tasks.json`
-  - `src/executor.py`: run code against a task's tests in a subprocess with a timeout
-  - `scripts/check_executor.py`: reference solutions must pass 100%; the wrong `remove_Occ` from the Colab test must fail
-- The schedule is behind: the Week 1 milestone (Setup A on 5 tasks by 09.11) is not reached. Phases 1–2 need to happen this week, alongside Phase 3
+- **Phase 2** (written on the laptop, run on Colab):
+  - `src/model.py`: load the model, generate with the chat template, count tokens, time each call
+  - `src/extract.py`: take the code block out of the model's answer
+  - `src/setups/single.py` and its prompt: Setup A
+  - Run Setup A on 5 tasks on Colab and read the outputs by hand
+- The schedule is about one week behind: Setup A on 5 tasks was due 09.11, and all three setups are due 16.11. Phases 2 and 3 need to happen in the week of 16.11
+
+---
+
+## 2026-11-15 (Sun): Phase 1: task selection and test runner
+
+### Done
+- `src/data.py`
+  - Loads the sanitized MBPP test split (257 tasks) and draws 20 with `random.Random(42).sample`
+  - Writes `data/tasks.json`: for each task the prompt, `test_imports`, `test_list` and the reference solution, plus the dataset, config, split, pool size and seed
+  - `load_tasks()` reads the frozen list, so experiment runs do not need to download MBPP again
+- **Selected task IDs (seed 42):** 61, 62, 64, 65, 97, 100, 105, 113, 130, 228, 240, 242, 245, 250, 257, 274, 277, 433, 435, 448
+  - Every task has 3 tests; none needs test imports
+- `src/executor.py`: `run_tests(code, task, timeout=10)`
+  - Runs the code in a separate Python process: isolated mode (`-I`), its own temp directory, no stdin, a time limit
+  - Runs each assert on its own, so there is one result per test
+  - Returns `passed`, a status, the error message, and the per-test results
+
+| Status | Meaning |
+|---|---|
+| `pass` | All tests passed |
+| `wrong_answer` | An assert failed |
+| `test_error` | A test raised another exception, e.g. `NameError` from a wrong function name |
+| `load_error` | The code raised an exception while being defined |
+| `syntax_error` | The code does not compile |
+| `timeout` | The time limit was hit, e.g. an infinite loop |
+| `crash` | The process died without writing a result |
+
+### Check results (`scripts/check_executor.py`): all passed
+- Task selection: 20 unique tasks; the same seed gives the same list; another seed gives another list
+- **257/257 reference solutions pass their own tests**, so the runner and the dataset agree
+- Known-bad code for task 11 gets the right status:
+  - the wrong `remove_Occ` from the first Colab test (`rstrip` bug) → `wrong_answer`
+  - wrong function name → `test_error` (`NameError: name 'remove_Occ' is not defined`)
+  - exception while loading → `load_error`
+  - missing colon → `syntax_error`
+  - infinite loop → `timeout` after 3 s
+
+### Notes
+- The runner guards against hangs and crashes. It is not a security sandbox, so model output runs on Colab
+- The separate statuses let the analysis tell "wrong logic" apart from "wrong function name" and "no valid code"
+
+### Next steps
+- [ ] Phase 2: `src/model.py`, `src/extract.py`, Setup A and its prompt; run on 5 tasks on Colab
+- [ ] Still open with the supervisor (plan.md §7): Q3 sampling vs. greedy, Q4 tests in the prompt, Q5 GPU time measurement, Q6 report format, Q7 more than 20 tasks
 
 ---
 
@@ -95,8 +140,8 @@ Running record of work done, decisions made and next steps. Newest entries at th
   - Locally: token stored with `hf auth login` (in the user's HF cache, not in the repo)
   - Colab: `HF_TOKEN` secret, loaded into the environment by a notebook cell so `!python` scripts can use it
   - Gemma 3 1B-it licence accepted; **Llama 3.2 1B Instruct is waiting for Meta's approval**
-- [ ] Monday 09.11 meeting: open questions (plan.md §7)
-- [ ] Phase 1: `src/data.py` (task selection) and `src/executor.py` (sandboxed test runner); see "Where to pick up next session" above
+- [x] Monday 09.11 meeting: open questions (plan.md §7); see the 09.11 entry
+- [x] Phase 1: `src/data.py` (task selection) and `src/executor.py` (test runner); see the 15.11 entry
 
 ---
 
@@ -111,8 +156,8 @@ Running record of work done, decisions made and next steps. Newest entries at th
 
 ### Next steps
 - [x] Set up the Python environment and `requirements.txt` (see the entry above)
-- [ ] Take the open questions (plan.md §7) to the Monday 09.11 meeting (carried forward)
-- [ ] Start Phase 1: data loader and sandboxed test runner (carried forward)
+- [x] Take the open questions (plan.md §7) to the Monday 09.11 meeting
+- [x] Start Phase 1: data loader and test runner
 
 ---
 
