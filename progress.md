@@ -12,18 +12,67 @@ Running record of work done, decisions made and next steps. Newest entries at th
 |---|---|---|
 | 0 | Project setup (docs, git, environment) | ✅ Done |
 | 1 | Data loading and test runner | ✅ Done |
-| 2 | Setup A end to end on 5 tasks | 🟡 Code written and checked offline; Colab dev run pending |
-| 3 | Setups B and C, plus logging | 🟡 Code written and checked offline; Colab dev run pending |
+| 2 | Setup A end to end on 5 tasks | ✅ Done (dev run 1 on Colab) |
+| 3 | Setups B and C, plus logging | 🟡 All three run and log correctly; prompts revised, dev run 2 pending |
 | 4 | Full experiment (3 × 20 × 3) | ⚪ Not started |
 | 5 | Analysis | ⚪ Not started |
 | 6 | Report | ⚪ Not started |
 | 7 | Wrap up and talk (deadline 16.12.2026) | ⚪ Not started |
 
 ### Where to pick up next session
-- **Colab dev run** (finishes Phases 2 and 3): run `notebooks/colab_run.ipynb`; it runs setups A, B, C on the 5 dev tasks and prints every answer
-  - Read the outputs: do the answers follow the format, is the code extracted correctly, does anything hit the token limit?
-  - Fix prompts or extraction only if the dev run shows a problem
+- **Colab dev run 2** with the revised prompts (finishes Phases 2 and 3): run `notebooks/colab_run.ipynb`; it runs setups A, B, C on the 5 dev tasks, 3 runs each
+  - Check: B writes a plan every time; C's planner writes no code and stays under 256 tokens; no tests pasted into the code
 - **Then Phase 4:** freeze the code and prompts, and run the main experiment (3 setups × 20 tasks × 3 runs)
+
+---
+
+## 2026-11-15 (Sun): First Colab dev run and prompt revision
+
+### Dev run 1 (commit `c63a411`, Tesla T4): 3 setups × 5 dev tasks × 1 run
+- Dev tasks (seed 0, outside the 20 experiment tasks): 237, 252, 430, 456, 470
+- Results file: `results/dev-c63a411.jsonl`
+- **The pipeline works with the real model.** The code was extracted from a python block in 15/15 episodes, and all 15 verdicts were checked by hand and are correct
+
+| Setup | Passed | Output tokens per episode | GPU seconds per episode |
+|---|---|---|---|
+| A | 1/5 | 93 | 3.2 |
+| B | 2/5 | 216 | 7.7 |
+| C | 1/5 | 377 | 13.5 |
+
+- With 5 tasks and 1 run, these pass rates say nothing about which setup is better
+- Two dev tasks can hardly be solved from their text: 430 expects an unusual formula, and 237 needs each tuple sorted, which only the tests show
+- Speed: about 27 tokens/s. Estimate for the main run (180 episodes): 25–30 minutes
+
+### Why the 11 failed episodes failed
+| Task | A | B | C |
+|---|---|---|---|
+| 237 count tuples | `wrong_answer`: counted tuples as written | `test_error`: renamed the function to `check_occurrences` | `test_error`: same rename, copied from the planner |
+| 252 polar coordinates | `test_error`: `cmath` not imported | `test_error`: `math` not imported | `test_error`: planner's code returned undefined names; the coder copied it |
+| 430 parabola directrix | `wrong_answer`: wrong formula | `load_error`: wrong formula, tests pasted into the code | `wrong_answer`: wrong formula |
+| 456 reverse strings | pass | pass | pass |
+| 470 pairwise add | `wrong_answer`: list instead of tuple | pass | `load_error`: list instead of tuple, tests pasted into the code |
+
+- `test_error` (5): the tests raised `NameError`: a changed function name (2), a missing import (2), undefined names copied from the planner (1)
+- `load_error` (2): the model pasted the asserts into its code and its solution was wrong, so the asserts failed while the code loaded. In the analysis these count as wrong answers
+- `wrong_answer` (4): wrong logic or wrong return type
+- Case-study candidate: on task 237 the coder followed the planner's renamed function instead of the name in the tests, so the planner's mistake was passed on
+
+### Problems with the setups
+1. **B skipped the plan in 2 of 5 episodes** (252, 470) and wrote only code. In those episodes B does the same as A
+2. **C's planner wrote code in 2 of 5** (237, 252), although the prompt said not to. The coder copied it
+3. **C's planner hit its 256-token limit in 3 of 5** (252, 430, 470). The plans rambled ("test the function", "document the function") and reached the coder cut off
+4. The model pasted the tests or example calls into its code in 4 episodes
+
+### Prompt revision (version 2)
+- **B:** two labelled parts. "Plan:" with at most 5 numbered steps, one sentence each, no code; then "Code:" with the solution
+- **C planner:** the same plan rule, plus "Reply with the plan only."
+- **A, B and C coder:** added "Do not include the tests in the code."
+- B and C still share the same plan rule (D7). The token budgets are unchanged
+- The dev run now uses 3 runs per task (15 episodes per setup), to see how often the model follows the format
+
+### Next steps
+- [ ] Dev run 2 with the revised prompts. Check: B writes a plan every time; the planner writes no code and stays under its limit; no tests pasted into the code
+- [ ] Freeze the code and prompts; main run (Phase 4)
 
 ---
 
@@ -67,8 +116,8 @@ Running record of work done, decisions made and next steps. Newest entries at th
 - `src/model.py` with a real model, and `scripts/show_results.py`: both run for the first time in the Colab dev run
 
 ### Next steps
-- [ ] Draw the dev tasks: `python -m src.data --n 5 --seed 0 --exclude data/tasks.json --out data/dev_tasks.json`
-- [ ] Colab dev run: 3 setups × 5 dev tasks × 1 run; read the outputs
+- [x] Draw the dev tasks: `python -m src.data --n 5 --seed 0 --exclude data/tasks.json --out data/dev_tasks.json`
+- [x] Colab dev run: 3 setups × 5 dev tasks × 1 run; read the outputs (see the entry above)
 - [ ] Phase 4: freeze code and prompts; main run
 
 ---

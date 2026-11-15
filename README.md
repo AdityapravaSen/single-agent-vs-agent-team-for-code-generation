@@ -136,8 +136,8 @@ The runner guards against hangs and crashes. It is not a security sandbox, so ru
 An *episode* is one setup on one task with one seed. `run_experiment.py` runs every episode, tests the answer and appends one JSON line to the results file.
 
 ```bash
-# Dev run: 3 setups x 5 dev tasks x 1 run
-python run_experiment.py --tasks data/dev_tasks.json --runs 1 --out results/dev.jsonl
+# Dev run: 3 setups x 5 dev tasks x 3 runs
+python run_experiment.py --tasks data/dev_tasks.json --runs 3 --out results/dev.jsonl
 
 # Main experiment: 3 setups x 20 tasks x 3 runs (seeds 0, 1, 2)
 python run_experiment.py --out results/main.jsonl

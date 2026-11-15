@@ -1,4 +1,5 @@
 {task}
 
-First write a short plan: numbered steps that describe how to solve the task. Do not write code in the plan.
-Then write a Python solution that follows the plan. Put the complete code in one ```python code block.
+Reply in two parts.
+First write "Plan:" and a short plan: at most 5 numbered steps, one sentence each, no code.
+Then write "Code:" and a Python solution that follows the plan. Put the complete code in one ```python code block. Do not include the tests in the code.

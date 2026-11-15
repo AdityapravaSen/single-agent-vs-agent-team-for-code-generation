@@ -101,7 +101,7 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
   - Model differences: Qwen3 thinking mode off (`enable_thinking=False`); no system message in any prompt, so Gemma 3 needs no special case
 - [x] `src/extract.py`: pull code out of the model's answer: the first ```python block that defines a function, then a block without a language, then the raw text
 - [x] `src/setups.py`: Setup A (`single`). All three setups live in this one file
-- [ ] Run A on the 5 dev tasks (D11) on Colab and check the output by hand
+- [x] Run A on the 5 dev tasks (D11) on Colab and check the output by hand (15.11, dev run 1)
 
 **Milestone, Monday 09.11:** Setup A works on 5 tasks.
 
@@ -115,7 +115,8 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
   - extracted code and how it was found, per-test results, pass flag, status, total wall time
 - [x] `run_experiment.py` with a CLI (setups, task list, runs, model, output file). A stopped run resumes; results from another commit or model are refused
 - [x] Offline check with a fake model (`scripts/check_pipeline.py`): extraction, the three setups, logging, resume
-- [ ] Dry run on Colab: all 3 setups × 5 dev tasks × 1 run; read the outputs with `scripts/show_results.py`
+- [x] Dry run on Colab: all 3 setups × 5 dev tasks × 1 run; read the outputs with `scripts/show_results.py` (15.11, dev run 1: the pipeline works)
+- [ ] Dev run 2 after the prompt revision (5 dev tasks × 3 runs): B must plan every time; C's planner must write no code and stay under its token limit
 
 **Milestone, Monday 16.11:** all three setups run and log correctly.
 

@@ -1,3 +1,3 @@
 {task}
 
-Write a Python solution for the task. Reply with the complete code in one ```python code block.
+Write a Python solution for the task. Reply with the complete code in one ```python code block. Do not include the tests in the code.

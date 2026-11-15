@@ -5,4 +5,4 @@ You are the coder in a team of two. A planner wrote the plan below.
 Plan:
 {plan}
 
-Write a Python solution that follows the plan. Reply with the complete code in one ```python code block.
+Write a Python solution that follows the plan. Reply with the complete code in one ```python code block. Do not include the tests in the code.
