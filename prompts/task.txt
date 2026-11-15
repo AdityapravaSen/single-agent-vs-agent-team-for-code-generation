@@ -2,3 +2,5 @@ Task: {prompt}
 
 Your code must pass these tests:
 {tests}
+
+Use the function name exactly as written in the tests.

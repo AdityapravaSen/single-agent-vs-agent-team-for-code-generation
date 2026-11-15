@@ -64,7 +64,7 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 |---|---|---|---|
 | D1 ✅ | Dataset config | `sanitized`, test split (257 tasks) | Clearer task descriptions, so fewer failures caused by vague wording |
 | D2 | Task selection | 20 tasks drawn at random from the test split with a fixed seed; save the list to `data/tasks.json` | Reproducible, no cherry-picking |
-| D3 | Tests in prompt | Show the test asserts in the prompt, as the original paper does | The model needs the exact function name and signature the tests call |
+| D3 | Tests in prompt | Show the test asserts in the prompt, as the original paper does, plus "Use the function name exactly as written in the tests." | The model needs the exact function name and signature the tests call. Some MBPP names are misspelled (e.g. `check_occurences`), and the model tends to "correct" them |
 | D4 | Few-shot | Zero-shot with a fixed output format (one ```python block); same instructions in all setups. Every prompt is one user message with no system message | Keeps the setups comparable; small instruct models follow chat formats well. Without a system message, every candidate model gets the same prompt |
 | D5 | Decoding | Sampling with temperature 0.7 and top-p 0.95; top-k and repetition penalty are switched off, so the per-model defaults do not apply. Seeds 0, 1, 2 for the 3 runs | Greedy decoding would make all 3 runs identical, so we could not measure variance. The same decoding for every model keeps the optional model comparison clean |
 | D6 | Token budget | An output budget per job: 256 tokens for a plan, 512 for code. A: 512. B: 768 in its one call (256 + 512). C: planner 256, coder 512. Every call logs its token counts and whether it hit the limit | B and C can write the same total, so a difference between them comes from splitting the roles, not from a larger budget |
@@ -116,12 +116,13 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 - [x] `run_experiment.py` with a CLI (setups, task list, runs, model, output file). A stopped run resumes; results from another commit or model are refused
 - [x] Offline check with a fake model (`scripts/check_pipeline.py`): extraction, the three setups, logging, resume
 - [x] Dry run on Colab: all 3 setups × 5 dev tasks × 1 run; read the outputs with `scripts/show_results.py` (15.11, dev run 1: the pipeline works)
-- [ ] Dev run 2 after the prompt revision (5 dev tasks × 3 runs): B must plan every time; C's planner must write no code and stay under its token limit
+- [x] Dev run 2 after the prompt revision (5 dev tasks × 3 runs): B planned 15/15; C's planner wrote no code and stayed under its limit 15/15
+- [ ] Dev run 3 with prompt v3 ("use the function name exactly as written in the tests"): the model must keep MBPP's spelling of the function name
 
 **Milestone, Monday 16.11:** all three setups run and log correctly.
 
 ### Phase 4: Full experiment (Week 3: 16.11–22.11)
-- [ ] Main run: **3 setups × 20 tasks × 3 runs = 180 episodes** (≈ 240 model calls: A and B make 1 per episode, C makes 2; about 60 min on a T4)
+- [ ] Main run (notebook cell with `RUN_MAIN = True`): **3 setups × 20 tasks × 3 runs = 180 episodes** (≈ 240 model calls: A and B make 1 per episode, C makes 2; about 60 min on a T4)
 - [ ] Freeze the code and prompts before the run; record the git commit hash, library versions and GPU type in the results
 - [ ] Optional extension (D8), only after the main run is complete: the same experiment with Llama 3.2 1B, Gemma 3 1B and Qwen3-0.6B, about 1 h of Colab each, with the same frozen code and prompts
   - Extra analysis: does the team effect (C vs. A, C vs. B) hold across models?
@@ -135,6 +136,7 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
   - cost: mean tokens and GPU time per task and per setup; **cost per extra solved task** = Δcost / Δsolved (RQ3)
   - run time per task
   - variance: std of pass rate across runs; per-task consistency (solved 0/3, 1/3, 2/3 or 3/3 times)
+  - failure types: a `load_error` caused by an `AssertionError` means the model pasted the tests into its code and the solution was wrong, so it counts as a wrong answer
   - statistics: paired tests on per-task results (e.g. McNemar or exact sign test for C vs. A and C vs. B), bootstrap confidence intervals. With n = 20 the tests have low power, so we report effect sizes and CIs, not only p-values
 - [ ] Case studies: several tasks where the setups disagree. Read the plans and the code, and sort failures by cause (bad plan, coder ignored the plan, wrong function name, edge case, etc.)
 

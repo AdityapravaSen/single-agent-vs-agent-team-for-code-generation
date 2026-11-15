@@ -13,16 +13,52 @@ Running record of work done, decisions made and next steps. Newest entries at th
 | 0 | Project setup (docs, git, environment) | ✅ Done |
 | 1 | Data loading and test runner | ✅ Done |
 | 2 | Setup A end to end on 5 tasks | ✅ Done (dev run 1 on Colab) |
-| 3 | Setups B and C, plus logging | 🟡 All three run and log correctly; prompts revised, dev run 2 pending |
+| 3 | Setups B and C, plus logging | 🟡 All three run and log correctly; prompt v3, dev run 3 pending |
 | 4 | Full experiment (3 × 20 × 3) | ⚪ Not started |
 | 5 | Analysis | ⚪ Not started |
 | 6 | Report | ⚪ Not started |
 | 7 | Wrap up and talk (deadline 16.12.2026) | ⚪ Not started |
 
 ### Where to pick up next session
-- **Colab dev run 2** with the revised prompts (finishes Phases 2 and 3): run `notebooks/colab_run.ipynb`; it runs setups A, B, C on the 5 dev tasks, 3 runs each
-  - Check: B writes a plan every time; C's planner writes no code and stays under 256 tokens; no tests pasted into the code
-- **Then Phase 4:** freeze the code and prompts, and run the main experiment (3 setups × 20 tasks × 3 runs)
+- **Colab dev run 3** with prompt v3: run `notebooks/colab_run.ipynb`. Check that task 237 keeps the name `check_occurences`
+- **Then Phase 4:** set `RUN_MAIN = True` in the notebook and run the main experiment (3 setups × 20 tasks × 3 runs, about 30 minutes). Code and prompts are frozen at that commit
+
+---
+
+## 2026-11-15 (Sun): Dev run 2 and prompt version 3
+
+### Dev run 2 (commit `9b93adb`, Tesla T4, prompt v2): 3 setups × 5 dev tasks × 3 runs
+- Results file: `results/dev-9b93adb.jsonl`
+
+| Setup | Passed | Output tokens per episode | GPU seconds per episode |
+|---|---|---|---|
+| A | 7/15 | 76 | 2.7 |
+| B | 7/15 | 153 | 5.6 |
+| C | 7/15 | 213 | 7.4 |
+
+| Check | Dev run 1 | Dev run 2 |
+|---|---|---|
+| B writes a plan | 3/5 | **15/15** |
+| C's planner writes code | 2/5 | **0/15** |
+| C's planner hits its 256-token limit | 3/5 | **0/15** (longest plan 147 tokens) |
+| Tests pasted into the code | 4/15 | 8/45 (6 in C, 1 in A, 1 in B) |
+
+- Prompt v2 fixed the three setup problems
+- Same pass rate for all setups on the dev tasks; C used 2.8× A's output tokens. With 5 tasks this is not a finding
+
+### Remaining failures
+- **Function name changed (task 237):** MBPP spells the function `check_occurences` (one "r") in the tests and in the reference solution of the sanitized dataset. The task text does not name the function. The model "corrected" the spelling to `check_occurrences` in 6 of 9 episodes (all setups), so the tests raised `NameError`
+- **`load_error` (6, all in C):** the coder pasted the test asserts into its code despite the instruction. Its solution was wrong, so the asserts failed while the code loaded. These are wrong answers; pass/fail is unaffected
+- Other failures: wrong logic on 430 (unusual expected formula) and 470 (list instead of tuple), one missing `import cmath`
+
+### Changes (prompt version 3)
+- `prompts/task.txt`: added "Use the function name exactly as written in the tests." It is part of the task block, so all setups get it equally
+- Pasted tests are not removed from the model's code. In the analysis, a `load_error` caused by an `AssertionError` counts as a wrong answer
+- Notebook: new main-run cell (20 tasks × 3 runs × 3 setups), guarded by `RUN_MAIN = False`, so the dev run is checked first. The dev-run output now shows one line per episode (`--full` on request)
+
+### Next steps
+- [ ] Dev run 3 with prompt v3: check that the function name is kept on task 237
+- [ ] If it is: set `RUN_MAIN = True`, main run (180 episodes, about 30 minutes). Code and prompts are then frozen at that commit
 
 ---
 
