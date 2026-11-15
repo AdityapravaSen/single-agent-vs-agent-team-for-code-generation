@@ -6,7 +6,7 @@ Student project, ML Group RPTU Kaiserslautern (AI software engineering), supervi
 
 Multi-agent setups are popular, and they use more tokens. This project tests whether splitting the work across roles (a *planner* and a *coder*) improves code generation, or whether a single agent that plans first does just as well.
 
-**Status (15.11.2026):** Phases 0 and 1 are done. The environment is verified, the 20 tasks are fixed in `data/tasks.json`, and the test runner passes its checks (257/257 MBPP reference solutions). Next is Phase 2: Setup A end to end. See [progress.md](progress.md).
+**Status (15.11.2026):** Phases 0 and 1 are done, and the code for Phases 2 and 3 is written: the three setups, the prompts, the experiment script and logging. It passes an offline check with a fake model. Next is the dev run on Colab with the real model. See [progress.md](progress.md).
 
 ---
 
@@ -59,18 +59,21 @@ Candidates (small, instruction-tuned):
 ## Repository structure
 
 ```
-src/data.py                 loads MBPP and selects the 20 tasks      (exists)
+run_experiment.py           runs setups x tasks x runs, logs episodes (exists)
+src/data.py                 loads MBPP and selects the tasks         (exists)
+src/model.py                loads the model, generates, counts tokens (exists)
+src/setups.py               the three setups A, B, C                 (exists)
+src/extract.py              takes the code out of a model answer     (exists)
 src/executor.py             runs code against a task's tests         (exists)
-data/tasks.json             the 20 selected tasks (seed 42)          (exists)
+prompts/                    prompt templates for each setup and role (exists)
+data/tasks.json             the 20 experiment tasks (seed 42)        (exists)
+data/dev_tasks.json         5 dev tasks outside the 20 (seed 0)      (exists)
 notebooks/                  Colab notebook for GPU runs              (exists)
-scripts/                    check_env.py, check_executor.py          (exists)
+scripts/                    check_env, check_executor,
+                            check_pipeline, show_results             (exists)
 requirements.txt            generation packages (Colab + local)      (exists)
 requirements-analysis.txt   analysis packages (local only)           (exists)
-src/ (rest)                 model wrapper, code extraction,
-                            setups A/B/C                             (planned)
-configs/                    experiment configs                       (planned)
-prompts/                    prompt templates for each setup and role (planned)
-results/                    raw JSONL logs                           (planned)
+results/                    JSONL logs, one line per episode         (planned)
 analysis/                   tables, plots, statistics                (planned)
 report/                     report and slides                        (planned)
 ```
@@ -83,7 +86,7 @@ report/                     report and slides                        (planned)
 1. Open [notebooks/colab_run.ipynb](notebooks/colab_run.ipynb) in Colab (*File → Open notebook → GitHub*, paste the repo URL).
 2. *Runtime → Change runtime type → T4 GPU*.
 3. Optional: add a Hugging Face token as a secret (see below).
-4. *Runtime → Run all*. The notebook clones this repo, installs `requirements.txt`, loads the token and runs the environment check. The last line should be `Environment OK`.
+4. *Runtime → Run all*. The notebook clones this repo, installs `requirements.txt`, loads the token and runs the environment check (`Environment OK`). It then mounts Google Drive (Colab asks for permission), runs setups A, B and C on the dev tasks, and prints the results.
 
 Edits made inside Colab are **not** saved back to GitHub. Change the notebook in the repo, push, then re-open it in Colab.
 
@@ -130,13 +133,40 @@ The runner guards against hangs and crashes. It is not a security sandbox, so ru
 
 ## Running the experiment
 
-> Work in progress. Planned interface:
+An *episode* is one setup on one task with one seed. `run_experiment.py` runs every episode, tests the answer and appends one JSON line to the results file.
 
 ```bash
-python run_experiment.py --setups A B C --tasks data/tasks.json --runs 3 --model Qwen/Qwen2.5-Coder-1.5B-Instruct
+# Dev run: 3 setups x 5 dev tasks x 1 run
+python run_experiment.py --tasks data/dev_tasks.json --runs 1 --out results/dev.jsonl
+
+# Main experiment: 3 setups x 20 tasks x 3 runs (seeds 0, 1, 2)
+python run_experiment.py --out results/main.jsonl
+
+# Another model, or only some setups
+python run_experiment.py --model Qwen/Qwen3-0.6B --setups A C --out results/qwen3.jsonl
 ```
 
-> ⚠️ This project runs model-generated code. It always runs in a subprocess with a timeout. Do not run it outside the provided sandboxed runner.
+- A stopped run restarts with the same command and skips finished episodes. A results file from another model or another git commit is refused.
+- Each line holds the setup, task, seed, model, git commit, GPU and decoding settings; every model call with its prompt, answer, token counts and GPU time; the extracted code; and the test results.
+- Decoding is the same everywhere: sampling with temperature 0.7 and top-p 0.95.
+- Token budget: 512 for code, 256 for a plan. A gets 512, B gets 768 in its one call, C gets 256 (planner) + 512 (coder).
+
+To read a results file:
+
+```bash
+python scripts/show_results.py results/dev.jsonl          # one line per episode
+python scripts/show_results.py results/dev.jsonl --full   # with the model's answers and the extracted code
+```
+
+To check the pipeline without a GPU (a fake model answers with the reference solutions; a few seconds):
+
+```bash
+python scripts/check_pipeline.py
+```
+
+The prompts are in [prompts/](prompts/). The dev tasks were drawn with `python -m src.data --n 5 --seed 0 --exclude data/tasks.json --out data/dev_tasks.json`.
+
+> ⚠️ This project runs model-generated code in a subprocess with a time limit. That is not a security sandbox, so run it on a disposable machine such as Colab.
 
 ## Timeline
 

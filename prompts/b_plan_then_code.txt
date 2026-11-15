@@ -1,0 +1,4 @@
+{task}
+
+First write a short plan: numbered steps that describe how to solve the task. Do not write code in the plan.
+Then write a Python solution that follows the plan. Put the complete code in one ```python code block.

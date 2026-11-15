@@ -1,0 +1,4 @@
+Task: {prompt}
+
+Your code must pass these tests:
+{tests}

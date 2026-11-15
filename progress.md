@@ -12,20 +12,64 @@ Running record of work done, decisions made and next steps. Newest entries at th
 |---|---|---|
 | 0 | Project setup (docs, git, environment) | ✅ Done |
 | 1 | Data loading and test runner | ✅ Done |
-| 2 | Setup A end to end on 5 tasks | ⚪ Not started |
-| 3 | Setups B and C, plus logging | ⚪ Not started |
+| 2 | Setup A end to end on 5 tasks | 🟡 Code written and checked offline; Colab dev run pending |
+| 3 | Setups B and C, plus logging | 🟡 Code written and checked offline; Colab dev run pending |
 | 4 | Full experiment (3 × 20 × 3) | ⚪ Not started |
 | 5 | Analysis | ⚪ Not started |
 | 6 | Report | ⚪ Not started |
 | 7 | Wrap up and talk (deadline 16.12.2026) | ⚪ Not started |
 
 ### Where to pick up next session
-- **Phase 2** (written on the laptop, run on Colab):
-  - `src/model.py`: load the model, generate with the chat template, count tokens, time each call
-  - `src/extract.py`: take the code block out of the model's answer
-  - `src/setups/single.py` and its prompt: Setup A
-  - Run Setup A on 5 tasks on Colab and read the outputs by hand
-- The schedule is about one week behind: Setup A on 5 tasks was due 09.11, and all three setups are due 16.11. Phases 2 and 3 need to happen in the week of 16.11
+- **Colab dev run** (finishes Phases 2 and 3): run `notebooks/colab_run.ipynb`; it runs setups A, B, C on the 5 dev tasks and prints every answer
+  - Read the outputs: do the answers follow the format, is the code extracted correctly, does anything hit the token limit?
+  - Fix prompts or extraction only if the dev run shows a problem
+- **Then Phase 4:** freeze the code and prompts, and run the main experiment (3 setups × 20 tasks × 3 runs)
+
+---
+
+## 2026-11-15 (Sun): Phases 2 and 3: setups, prompts, experiment script
+
+### Written
+| File | What it does |
+|---|---|
+| `src/model.py` | `ChatModel`: loads a model in fp16 on the GPU and generates one answer. Returns the text, input and output token counts, GPU time (with `torch.cuda.synchronize()`), and whether the answer hit the token limit. The seed is set before every call |
+| `src/extract.py` | `extract_code`: takes the first ```` ```python ```` block that defines a function; falls back to a block without a language, then to the raw text. Records which of the three it used |
+| `src/setups.py` | The three setups as functions: `single` (A), `plan_then_code` (B), `team` (C). Each returns the list of model calls it made |
+| `prompts/*.txt` | `task` (task text + the 3 tests, shared by all prompts), `a_single`, `b_plan_then_code`, `c_planner`, `c_coder` |
+| `run_experiment.py` | Loops over runs × tasks × setups, tests each answer, appends one JSON line per episode, prints a summary. Resumes a stopped run |
+| `scripts/show_results.py` | Prints a results file: one line per episode, or with `--full` the answers and the extracted code |
+| `scripts/check_pipeline.py` | Offline check with a fake model |
+| `src/data.py` | New option `--exclude`, used to draw the dev tasks |
+| `notebooks/colab_run.ipynb` | New cells: mount Drive, dev run, show results |
+
+### Design decisions (plan.md §3)
+- **Prompts (D4, D7):** every prompt is one user message without a system message, so all candidate models get the same input. The task block is the same in all prompts. B and C use the same planning instruction; the difference is one call (B) against two calls with the roles "planner" and "coder" (C). The coder gets the task, the tests and the planner's full answer
+- **Decoding (D5):** sampling with temperature 0.7 and top-p 0.95. Top-k and repetition penalty are switched off, so the per-model defaults from `generation_config.json` do not apply. Run *i* uses seed *i*
+- **Token budget (D6, changed):** 512 tokens for code, 256 for a plan. A: 512. B: 768 in one call. C: 256 + 512. B and C can write the same total. The old proposal was the same limit per call, which would have given C twice the budget of B
+- **Dev tasks (D11, new):** prompts and pipeline are checked on 5 tasks outside the 20 experiment tasks, so the prompts are not tuned on the evaluation tasks
+- **Order of episodes:** runs → tasks → setups. The three setups take turns on each task, so changes in GPU speed during a session affect all setups alike
+- **One results file = one model and one git commit.** The script refuses to add to a file from another commit, so results never mix code versions
+- **`src/setups.py` is one file** instead of the planned `src/setups/` folder with three files: the setups are three short functions
+
+### Logged per episode (one JSON line)
+- `setup`, `task_id`, `seed`, `model`, `commit`, `gpu`, `versions`, `decoding`
+- `calls`: for each model call the role, prompt, answer, token budget, input and output tokens, GPU time, truncated or not
+- `input_tokens`, `output_tokens`, `gen_time_s` (sums over the calls), `wall_time_s` (generation + extraction + tests)
+- `extraction`, `code`, `passed`, `status`, `error`, `n_tests`, `n_passed`, `tests`
+
+### Checked offline (`scripts/check_pipeline.py`, fake model that answers with the reference solutions): all passed
+- Extraction: 8 answer shapes (code then explanation, plan then code, usage block before or after the solution, unclosed block, block without a language, indented block, no block)
+- Pipeline: 3 setups × 3 tasks, all 9 episodes pass and are logged
+- Budgets: A one call of 512; B one call of 768; C planner 256 then coder 512; the coder prompt contains the plan
+- Resume: a second run makes no model calls; a file from another commit is refused
+
+### Not checked yet
+- `src/model.py` with a real model, and `scripts/show_results.py`: both run for the first time in the Colab dev run
+
+### Next steps
+- [ ] Draw the dev tasks: `python -m src.data --n 5 --seed 0 --exclude data/tasks.json --out data/dev_tasks.json`
+- [ ] Colab dev run: 3 setups × 5 dev tasks × 1 run; read the outputs
+- [ ] Phase 4: freeze code and prompts; main run
 
 ---
 

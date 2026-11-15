@@ -1,0 +1,65 @@
+{
+  "dataset": "google-research-datasets/mbpp",
+  "config": "sanitized",
+  "split": "test",
+  "pool_size": 237,
+  "seed": 0,
+  "n": 5,
+  "tasks": [
+    {
+      "task_id": 237,
+      "prompt": "Write a function that takes in a list of tuples and returns a dictionary mapping each unique tuple to the number of times it occurs in the list.",
+      "test_imports": [],
+      "test_list": [
+        "assert check_occurences([(3, 1), (1, 3), (2, 5), (5, 2), (6, 3)] ) == {(1, 3): 2, (2, 5): 2, (3, 6): 1}",
+        "assert check_occurences([(4, 2), (2, 4), (3, 6), (6, 3), (7, 4)] ) == {(2, 4): 2, (3, 6): 2, (4, 7): 1}",
+        "assert check_occurences([(13, 2), (11, 23), (12, 25), (25, 12), (16, 23)] ) == {(2, 13): 1, (11, 23): 1, (12, 25): 2, (16, 23): 1}"
+      ],
+      "reference_code": "from collections import Counter \ndef check_occurences(test_list):\n  res = dict(Counter(tuple(ele) for ele in map(sorted, test_list)))\n  return  (res) "
+    },
+    {
+      "task_id": 252,
+      "prompt": "Write a python function to convert complex numbers to polar coordinates.",
+      "test_imports": [],
+      "test_list": [
+        "assert convert(1) == (1.0, 0.0)",
+        "assert convert(4) == (4.0,0.0)",
+        "assert convert(5) == (5.0,0.0)"
+      ],
+      "reference_code": "import cmath  \ndef convert(numbers):    \n  num = cmath.polar(numbers)  \n  return (num) "
+    },
+    {
+      "task_id": 430,
+      "prompt": "Write a function to find the directrix of a parabola.",
+      "test_imports": [],
+      "test_list": [
+        "assert parabola_directrix(5,3,2)==-198",
+        "assert parabola_directrix(9,8,4)==-2336",
+        "assert parabola_directrix(2,4,6)==-130"
+      ],
+      "reference_code": "def parabola_directrix(a, b, c): \n  directrix=((int)(c - ((b * b) + 1) * 4 * a ))\n  return directrix"
+    },
+    {
+      "task_id": 456,
+      "prompt": "Write a function to reverse each string in a given list of string values.",
+      "test_imports": [],
+      "test_list": [
+        "assert reverse_string_list(['Red', 'Green', 'Blue', 'White', 'Black'])==['deR', 'neerG', 'eulB', 'etihW', 'kcalB']",
+        "assert reverse_string_list(['john','amal','joel','george'])==['nhoj','lama','leoj','egroeg']",
+        "assert reverse_string_list(['jack','john','mary'])==['kcaj','nhoj','yram']"
+      ],
+      "reference_code": "def reverse_string_list(stringlist):\n    result = [x[::-1] for x in stringlist]\n    return result"
+    },
+    {
+      "task_id": 470,
+      "prompt": "Write a function to find the pairwise addition of the neighboring elements of the given tuple.",
+      "test_imports": [],
+      "test_list": [
+        "assert add_pairwise((1, 5, 7, 8, 10)) == (6, 12, 15, 18)",
+        "assert add_pairwise((2, 6, 8, 9, 11)) == (8, 14, 17, 20)",
+        "assert add_pairwise((3, 7, 9, 10, 12)) == (10, 16, 19, 22)"
+      ],
+      "reference_code": "def add_pairwise(test_tup):\n  res = tuple(i + j for i, j in zip(test_tup, test_tup[1:]))\n  return (res) "
+    }
+  ]
+}

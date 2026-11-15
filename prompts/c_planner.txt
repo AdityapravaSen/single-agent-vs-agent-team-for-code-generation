@@ -1,0 +1,5 @@
+You are the planner in a team of two. A coder will write the code from your plan.
+
+{task}
+
+Write a short plan: numbered steps that describe how to solve the task. Do not write code in the plan.

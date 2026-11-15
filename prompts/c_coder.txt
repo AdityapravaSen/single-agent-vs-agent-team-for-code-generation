@@ -1,0 +1,8 @@
+You are the coder in a team of two. A planner wrote the plan below.
+
+{task}
+
+Plan:
+{plan}
+
+Write a Python solution that follows the plan. Reply with the complete code in one ```python code block.

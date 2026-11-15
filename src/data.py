@@ -3,6 +3,7 @@
 Usage:
     python -m src.data                      # 20 tasks, seed 42 -> data/tasks.json
     python -m src.data --n 20 --seed 42 --out data/tasks.json
+    python -m src.data --n 5 --seed 0 --exclude data/tasks.json --out data/dev_tasks.json
 """
 
 import argparse
@@ -67,9 +68,13 @@ def main():
     parser.add_argument("--n", type=int, default=DEFAULT_N)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--exclude", type=Path, help="task list whose tasks must not be picked")
     args = parser.parse_args()
 
     pool = load_mbpp()
+    if args.exclude:
+        excluded = {t["task_id"] for t in load_tasks(args.exclude)}
+        pool = [t for t in pool if t["task_id"] not in excluded]
     tasks = select_tasks(pool, args.n, args.seed)
     save_tasks(tasks, args.out, args.seed, len(pool))
     print(f"Selected {len(tasks)} of {len(pool)} tasks (seed {args.seed}) -> {args.out}")

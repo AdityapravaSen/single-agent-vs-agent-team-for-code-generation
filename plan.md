@@ -65,13 +65,14 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 | D1 ✅ | Dataset config | `sanitized`, test split (257 tasks) | Clearer task descriptions, so fewer failures caused by vague wording |
 | D2 | Task selection | 20 tasks drawn at random from the test split with a fixed seed; save the list to `data/tasks.json` | Reproducible, no cherry-picking |
 | D3 | Tests in prompt | Show the test asserts in the prompt, as the original paper does | The model needs the exact function name and signature the tests call |
-| D4 | Few-shot | Zero-shot with a fixed output format (one ```python block); same instructions in all setups | Keeps the setups comparable; small instruct models follow chat formats well |
-| D5 | Decoding | Sampling (e.g. temperature 0.7, top-p 0.95) with seeds 0, 1, 2 for the 3 runs | Greedy decoding would make all 3 runs identical, so we could not measure variance |
-| D6 | Token budget | Same `max_new_tokens` per call across setups; log every call | Fair cost comparison |
+| D4 | Few-shot | Zero-shot with a fixed output format (one ```python block); same instructions in all setups. Every prompt is one user message with no system message | Keeps the setups comparable; small instruct models follow chat formats well. Without a system message, every candidate model gets the same prompt |
+| D5 | Decoding | Sampling with temperature 0.7 and top-p 0.95; top-k and repetition penalty are switched off, so the per-model defaults do not apply. Seeds 0, 1, 2 for the 3 runs | Greedy decoding would make all 3 runs identical, so we could not measure variance. The same decoding for every model keeps the optional model comparison clean |
+| D6 | Token budget | An output budget per job: 256 tokens for a plan, 512 for code. A: 512. B: 768 in its one call (256 + 512). C: planner 256, coder 512. Every call logs its token counts and whether it hit the limit | B and C can write the same total, so a difference between them comes from splitting the roles, not from a larger budget |
 | D7 | Setup B vs. C | Same planning instructions for B's plan section and C's Planner; the only difference is one call vs. two calls with separate role prompts | Isolates the effect of the team from the effect of planning (RQ2) |
 | D8 ✅ | Main model | **Qwen2.5-Coder-1.5B-Instruct** for the main experiment. Optional extension if time allows: the same experiment with Llama 3.2 1B Instruct, Gemma 3 1B-it and Qwen3-0.6B, then compare across models. `src/model.py` takes the model name as a parameter, so the extension needs no code changes | The supervisor wants one main model; comparing models is optional. Six-week time box |
 | D9 | Sandbox | Each solution runs in its own subprocess with a timeout (e.g. 10 s) in a temp directory | The dataset card warns against running generated code unsafely; also catches infinite loops |
 | D10 ✅ | Compute | Google Colab T4 for every GPU run (the supervisor will also provide RPTU GPU access; using it is optional); models in **fp16** (T4 has no bf16); log the GPU name with each result; the full main experiment runs in **one session** on one GPU type; resumable runs; results saved to Google Drive, then copied into the repo | The workload is small enough for Colab. Using the same hardware for all setups keeps GPU time comparable. Avoids the Elwetritsch account and SLURM overhead |
+| D11 | Dev tasks | The pipeline and the prompts are checked on 5 dev tasks, drawn from the test split outside the 20 experiment tasks (seed 0, `data/dev_tasks.json`) | The prompts are not tuned on the tasks used for the evaluation |
 
 ---
 
@@ -95,25 +96,26 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 - [x] Sanity check (`scripts/check_executor.py`): 257/257 reference solutions pass their own tests; five kinds of bad code get the right status
 
 ### Phase 2: Setup A, end to end (Week 1 → early Week 2)
-- [ ] `src/model.py`: load the model and tokenizer, generate with a chat template, count tokens, time each call (with `torch.cuda.synchronize()`)
+- [x] `src/model.py`: load the model and tokenizer, generate with a chat template, count tokens, time each call (with `torch.cuda.synchronize()`). Written 15.11; first real run is the Colab dev run
   - Model name is a parameter (D8), so the optional models need no code changes
-  - Handle model differences: Qwen3 thinking mode off (`enable_thinking=False`); Gemma 3 has no system role, so instructions go into the user message
-- [ ] `src/extract.py`: pull code out of the model's answer (```python block, falling back to raw text). The first Colab test showed the model adds an explanation after the code
-- [ ] `src/setups/single.py`: Setup A
-- [ ] Run A on 5 tasks and check the output by hand
+  - Model differences: Qwen3 thinking mode off (`enable_thinking=False`); no system message in any prompt, so Gemma 3 needs no special case
+- [x] `src/extract.py`: pull code out of the model's answer: the first ```python block that defines a function, then a block without a language, then the raw text
+- [x] `src/setups.py`: Setup A (`single`). All three setups live in this one file
+- [ ] Run A on the 5 dev tasks (D11) on Colab and check the output by hand
 
 **Milestone, Monday 09.11:** Setup A works on 5 tasks.
 
 ### Phase 3: Setups B and C, plus logging (Week 2: 09.11–15.11)
-- [ ] `src/setups/plan_then_code.py`: Setup B (one call, plan then code)
-- [ ] `src/setups/team.py`: Setup C (Planner call, then Coder call that receives the task and the plan)
-- [ ] `prompts/`: every prompt template as a versioned text file
-- [ ] Structured logging, one JSONL record per (setup, task, run):
-  - setup, task_id, run/seed, model, decoding params
-  - every model call: role, prompt, raw output, input/output tokens, GPU time
-  - extracted code, per-test results, pass flag, error type, total wall time
-- [ ] `run_experiment.py` with a CLI/config (setups, task list, runs, model) and the option to resume a stopped run
-- [ ] Dry run: all 3 setups × 5 tasks × 1 run
+- [x] `src/setups.py`: Setup B (`plan_then_code`: one call, plan then code)
+- [x] `src/setups.py`: Setup C (`team`: Planner call, then Coder call that receives the task and the plan)
+- [x] `prompts/`: every prompt template as a text file (`task`, `a_single`, `b_plan_then_code`, `c_planner`, `c_coder`)
+- [x] Structured logging, one JSONL record per (setup, task, run):
+  - setup, task_id, seed, model, git commit, GPU, library versions, decoding params
+  - every model call: role, prompt, raw output, token budget, input/output tokens, GPU time, truncated or not
+  - extracted code and how it was found, per-test results, pass flag, status, total wall time
+- [x] `run_experiment.py` with a CLI (setups, task list, runs, model, output file). A stopped run resumes; results from another commit or model are refused
+- [x] Offline check with a fake model (`scripts/check_pipeline.py`): extraction, the three setups, logging, resume
+- [ ] Dry run on Colab: all 3 setups × 5 dev tasks × 1 run; read the outputs with `scripts/show_results.py`
 
 **Milestone, Monday 16.11:** all three setups run and log correctly.
 
@@ -161,13 +163,14 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 ├── requirements.txt
 ├── configs/              # experiment configs (model, decoding, tasks)
 ├── data/tasks.json       # the 20 selected tasks (prompt, tests, reference solution)
+├── data/dev_tasks.json   # 5 dev tasks outside the 20, for checking prompts and pipeline
 ├── prompts/              # prompt templates for A, B, C (planner, coder)
 ├── src/
 │   ├── data.py
 │   ├── model.py
 │   ├── extract.py
 │   ├── executor.py
-│   └── setups/{single.py, plan_then_code.py, team.py}
+│   └── setups.py         # the three setups: single, plan_then_code, team
 ├── run_experiment.py
 ├── results/              # raw JSONL logs (large files possibly git-ignored)
 ├── analysis/             # notebooks and scripts → tables and plots
