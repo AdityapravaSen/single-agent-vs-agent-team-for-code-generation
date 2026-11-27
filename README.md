@@ -125,6 +125,12 @@ The 20 tasks are fixed in [data/tasks.json](data/tasks.json): a random draw from
 python -m src.data --n 20 --seed 42
 ```
 
+A second, larger task set is balanced by difficulty: [data/tasks_strat45.json](data/tasks_strat45.json). The 252 test tasks outside the dev tasks are sorted by the size of MBPP's reference solution (AST nodes) and cut into three equal groups (easy, medium, hard); 15 tasks are drawn at random from each, with seed 42. To recreate it:
+
+```bash
+python -m src.data --n 45 --stratify 3 --seed 42 --exclude data/dev_tasks.json --out data/tasks_strat45.json
+```
+
 `src/executor.py` runs a solution against a task's tests in a separate Python process with a time limit. It reports one status per solution: `pass`, `wrong_answer`, `test_error`, `load_error`, `syntax_error`, `timeout` or `crash`. To check it (about 1 minute; all 257 reference solutions must pass):
 
 ```bash

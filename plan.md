@@ -73,6 +73,7 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 | D9 | Sandbox | Each solution runs in its own subprocess with a timeout (e.g. 10 s) in a temp directory | The dataset card warns against running generated code unsafely; also catches infinite loops |
 | D10 ✅ | Compute | Google Colab T4 for every GPU run (the supervisor will also provide RPTU GPU access; using it is optional); models in **fp16** (T4 has no bf16); log the GPU name with each result; the full main experiment runs in **one session** on one GPU type; resumable runs; results saved to Google Drive, then copied into the repo | The workload is small enough for Colab. Using the same hardware for all setups keeps GPU time comparable. Avoids the Elwetritsch account and SLURM overhead |
 | D11 | Dev tasks | The pipeline and the prompts are checked on 5 dev tasks, drawn from the test split outside the 20 experiment tasks (seed 0, `data/dev_tasks.json`) | The prompts are not tuned on the tasks used for the evaluation |
+| D12 | Stratified task set (28.11) | 45 tasks: the 252 test tasks outside the dev tasks are sorted by difficulty (AST nodes of MBPP's reference solution; ties by task ID) and cut into three equal groups of 84 (easy, medium, hard); 15 tasks drawn at random from each, seed 42 (`data/tasks_strat45.json`). The 20-task run becomes the pilot | A random 20 can be unbalanced (ours: 8 easy, 3 medium, 9 hard) and cannot show whether planning helps on harder tasks. Stratifying by an objective measure that does not depend on any model or result gives a balanced mix without hand-picking. All 252 tasks (`data/tasks_full.json`) remain the option with no selection at all |
 
 ---
 
@@ -124,6 +125,7 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 ### Phase 4: Full experiment (Week 3: 16.11–22.11)
 - [x] Main run (notebook cell with `RUN_MAIN = True`): **3 setups × 20 tasks × 3 runs = 180 episodes** (240 model calls). Done 15.11; 15.8 minutes of episode time (15.4 of it generation), not counting model loading: `results/main-5e7c865.jsonl`. Passed: A 45/60, B 40/60, C 41/60
 - [x] Freeze the code and prompts before the run; record the git commit hash, library versions and GPU type in the results (commit `5e7c865`, Tesla T4, recorded in every line)
+- [ ] Stratified run (D12): Qwen, 3 setups × 45 tasks × 3 runs = 405 episodes, about 40 minutes on a T4 (Colab cell "Larger runs"). Then `analysis/analysis.ipynb` with `TASKS = "data/tasks_strat45.json"` adds pass rates per difficulty group
 - [ ] Optional extension (D8), only after the main run is complete: the same experiment with Llama 3.2 1B, Gemma 3 1B and Qwen3-0.6B, about 20–30 min of Colab each, with the same frozen prompts. The supervisor encouraged it (16.11)
   - Gemma 3 1B-it: fp16 works on the T4 (check_env, 1.93 GB peak); dev run done (commit `4d13b2e`: A, B, C each 8/15). Results file still on Google Drive; main run not started
   - Extra analysis: does the team effect (C vs. A, C vs. B) hold across models?

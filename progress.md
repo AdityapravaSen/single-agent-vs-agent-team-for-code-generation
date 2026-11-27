@@ -20,9 +20,34 @@ Running record of work done, decisions made and next steps. Newest entries at th
 | 7 | Wrap up and talk (deadline 16.12.2026) | ⚪ Not started |
 
 ### Where to pick up next session
-- **Phase 6, report:** draft from `analysis/out/main-5e7c865/` and `analysis/case_studies.md`; report format still open (no answer on 16.11)
-- Optional, extra models (D8): copy `dev-gemma-4d13b2e.jsonl` from Google Drive into `results/` and check it, then Gemma's main run; Llama 3.2 1B and Qwen3-0.6B the same way. Each is about 20–30 minutes of Colab; run `analysis/analysis.ipynb` on each file
-- The schedule is ahead: Phase 5 was due 30.11
+- **Stratified run (D12):** create `data/tasks_strat45.json`, commit, push, run the Colab cell "Larger runs" (about 40 minutes), copy the results into `results/`, run `analysis/analysis.ipynb` with the new `FILE` and `TASKS`
+- **Phase 6, report** (presentation Monday 30.11): the 20-task run is the pilot, the stratified run the main result
+- Optional, extra models (D8): Gemma dev run done (file still on Google Drive); its main run can use the same stratified tasks
+
+---
+
+## 2026-11-28 (Sat): Task selection: stratified by difficulty
+
+### The problem
+- The 20 tasks are a fair random draw (seed 42, no hand-picking), but 20 is a small sample: chance decides how many tasks where planning might help end up in it, and the CIs are about 30 points wide
+- The random 20 are also unbalanced: 8 easy, 3 medium, 9 hard (by the measure below). Planning lost mostly on easy tasks (433, 240), so whether it helps on hard tasks is open
+- Picking tasks by hand was rejected: it cannot be justified, and the 20-task results would bias the choice
+
+### The fix (D12)
+- **Difficulty measure:** number of AST nodes in MBPP's reference solution. Objective and reproducible; independent of any model or result. Range in the pool: 10 to 258, median 34
+- **Pool:** the 257 sanitized test tasks minus the 5 dev tasks = 252, sorted by difficulty (ties by task ID) and cut into three groups of 84: easy (10–27 nodes), medium (27–48), hard (48–258)
+- **Sample:** 15 tasks at random from each group, seed 42 → 45 tasks, `data/tasks_strat45.json`. Each task carries its `difficulty` and `group`
+  - easy: 14, 85, 118, 161, 255, 257, 274, 309, 405, 427, 433, 435, 454, 460, 477
+  - medium: 75, 104, 109, 124, 163, 226, 248, 260, 267, 295, 307, 409, 414, 446, 472
+  - hard: 20, 100, 125, 126, 130, 140, 160, 166, 235, 297, 311, 395, 401, 407, 444
+  - 6 tasks overlap with the 20-task run (100, 130, 257, 274, 433, 435); the draw does not exclude them
+- The measure is imperfect (task 257, "return the pair swapped", counts as medium because its reference solution uses temporary variables), but one rule for every task keeps it fair
+- All 252 tasks (`data/tasks_full.json`, about 3.5 hours on a T4) remain an option if there is time
+
+### Changed
+- `src/data.py`: `--stratify K` option (`difficulty()`, `stratify()`, `select_stratified()`). The plain selection is unchanged: it still gives the same 20 tasks. The stratified file is identical on every run
+- `analysis/analysis.ipynb`: a `TASKS` setting; with a stratified task file it adds pass rate and C − A, C − B, B − A differences (bootstrap CI) per difficulty group, with a plot (`by_difficulty.csv`, `by_difficulty.png`). Tested on the main run (numbers unchanged) and on fake stratified results
+- `notebooks/colab_run.ipynb`: the "Larger runs" cell takes a task file (`data/tasks_strat45.json` or `data/tasks_full.json`) and a model; the results file name carries both
 
 ---
 
