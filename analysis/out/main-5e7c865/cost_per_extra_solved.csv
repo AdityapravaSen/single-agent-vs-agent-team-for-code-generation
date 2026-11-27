@@ -1,0 +1,4 @@
+comparison,extra passed episodes,extra tokens (all episodes),extra GPU s (all episodes),tokens per extra solved,GPU s per extra solved
+C vs A,-4,26322,259.9,no gain,no gain
+C vs B,1,18792,64.3,18792,64.3
+B vs A,-5,7530,195.6,no gain,no gain

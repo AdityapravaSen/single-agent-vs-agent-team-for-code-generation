@@ -124,21 +124,23 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 ### Phase 4: Full experiment (Week 3: 16.11–22.11)
 - [x] Main run (notebook cell with `RUN_MAIN = True`): **3 setups × 20 tasks × 3 runs = 180 episodes** (240 model calls). Done 15.11; 15.8 minutes of episode time (15.4 of it generation), not counting model loading: `results/main-5e7c865.jsonl`. Passed: A 45/60, B 40/60, C 41/60
 - [x] Freeze the code and prompts before the run; record the git commit hash, library versions and GPU type in the results (commit `5e7c865`, Tesla T4, recorded in every line)
-- [ ] Optional extension (D8), only after the main run is complete: the same experiment with Llama 3.2 1B, Gemma 3 1B and Qwen3-0.6B, about 1 h of Colab each, with the same frozen code and prompts
+- [ ] Optional extension (D8), only after the main run is complete: the same experiment with Llama 3.2 1B, Gemma 3 1B and Qwen3-0.6B, about 20–30 min of Colab each, with the same frozen prompts. The supervisor encouraged it (16.11)
+  - Gemma 3 1B-it: fp16 works on the T4 (check_env, 1.93 GB peak); dev run done (commit `4d13b2e`: A, B, C each 8/15). Results file still on Google Drive; main run not started
   - Extra analysis: does the team effect (C vs. A, C vs. B) hold across models?
 
 **Milestone, Monday 23.11:** raw results complete.
 
 ### Phase 5: Analysis (Week 4: 23.11–29.11)
-- [ ] `analysis/` notebook or scripts:
-  - pass rate per setup (mean ± std over 3 runs)
+- [x] `analysis/analysis.ipynb` (22.11): reads one results file (`FILE` in the first code cell) and writes CSV tables and PNG figures to `analysis/out/<results file>/`:
+  - pass rate per setup (mean ± std over 3 runs, 95% bootstrap CI over tasks)
   - task × setup pass matrix (heatmap)
-  - cost: mean tokens and GPU time per task and per setup; **cost per extra solved task** = Δcost / Δsolved (RQ3)
-  - run time per task
+  - cost: mean tokens, GPU time and wall time per episode and setup; **cost per extra solved task** = Δcost / Δsolved (RQ3)
   - variance: std of pass rate across runs; per-task consistency (solved 0/3, 1/3, 2/3 or 3/3 times)
   - failure types: a `load_error` caused by an `AssertionError` means the model pasted the tests into its code and the solution was wrong, so it counts as a wrong answer
-  - statistics: paired tests on per-task results (e.g. McNemar or exact sign test for C vs. A and C vs. B), bootstrap confidence intervals. With n = 20 the tests have low power, so we report effect sizes and CIs, not only p-values
-- [ ] Case studies: several tasks where the setups disagree. Read the plans and the code, and sort failures by cause (bad plan, coder ignored the plan, wrong function name, edge case, etc.)
+  - statistics: exact sign test on tasks (main test, since the 3 runs of a task are not independent), exact McNemar on episodes (secondary), bootstrap CI of each difference. With n = 20 the tests have low power, so we report effect sizes and CIs, not only p-values
+- [x] Main run analysed: `analysis/out/main-5e7c865/` (results in progress.md, 22.11)
+- [x] Case studies (`analysis/case_studies.md`): tasks 433, 65, 240, 257, 448. Failures sorted by cause: in 4 of 5 the plan misread or dropped part of the task and the coder followed it; 448 is missing domain knowledge
+- [ ] Optional: the same notebook on the extra models' results (D8), and a cross-model comparison
 
 **Milestone, Monday 30.11:** tables, plots and a draft of the findings.
 
@@ -176,7 +178,7 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 │   └── setups.py         # the three setups: single, plan_then_code, team
 ├── run_experiment.py
 ├── results/              # raw JSONL logs (large files possibly git-ignored)
-├── analysis/             # notebooks and scripts → tables and plots
+├── analysis/             # analysis.ipynb, case_studies.md, out/ (tables and plots)
 ├── notebooks/            # Colab notebook(s) for GPU runs
 ├── scripts/              # helper scripts (e.g. check_env.py)
 └── report/               # report source, figures, slides
@@ -205,7 +207,7 @@ Grading is fully automatic: the generated code runs against MBPP's own tests. Af
 
 ## 7. Open questions for the supervisor (Monday meeting)
 
-Answered on 09.11.2026: 1 (partly), 2, 8.
+Answered on 09.11.2026: 1 (partly), 2, 8. Meeting 16.11.2026: extra models are welcome (2); no answer on 3–7; RPTU GPU access has been granted (8).
 
 1. `sanitized` or `full` MBPP config? **→ sanitized ✅.** Random 20 tasks, or a particular selection? *(not answered; keep the random draw with a fixed seed)*
 2. One main model, or should all four candidate models be compared? **→ One main model; other models optional ✅**
@@ -214,4 +216,4 @@ Answered on 09.11.2026: 1 (partly), 2, 8.
 5. How should GPU time be measured and reported (generation time only, or GPU-seconds including model loading)?
 6. Report format: a LaTeX template, or free form?
 7. Can we use more than 20 tasks if compute allows?
-8. Is running everything on Google Colab (T4) fine, or is Elwetritsch expected? **→ Colab is fine. The supervisor will provide RPTU GPU access; using it is optional ✅**
+8. Is running everything on Google Colab (T4) fine, or is Elwetritsch expected? **→ Colab is fine. The supervisor will provide RPTU GPU access; using it is optional ✅** Access granted (by 16.11). Not needed for the current scope; useful only for more tasks or a larger model (e.g. 7B), and then all setups must be rerun on that GPU so GPU times stay comparable

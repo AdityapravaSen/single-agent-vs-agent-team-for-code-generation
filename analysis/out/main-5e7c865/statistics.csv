@@ -1,0 +1,4 @@
+comparison,difference (points),95% CI,tasks: X better / Y better / tie,sign test p,episodes: only X / only Y passed,McNemar p
+C vs A,-6.7,"[-21.7, 6.7]",4 / 5 / 11,1.0,5 / 9,0.424
+C vs B,1.7,"[-8.3, 10.0]",4 / 2 / 14,0.688,5 / 4,1.0
+B vs A,-8.3,"[-23.3, 5.0]",3 / 4 / 13,1.0,4 / 9,0.267

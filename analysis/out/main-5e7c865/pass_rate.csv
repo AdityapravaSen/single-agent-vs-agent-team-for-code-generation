@@ -1,0 +1,4 @@
+setup,passed,pass rate %,std over seeds %,95% CI low %,95% CI high %,seed 0 %,seed 1 %,seed 2 %
+A: single agent,45/60,75.0,8.7,58.3,90.0,70.0,85.0,70.0
+"B: plan, then code",40/60,66.7,7.6,48.3,83.3,65.0,60.0,75.0
+C: planner + coder,41/60,68.3,5.8,50.0,85.0,75.0,65.0,65.0

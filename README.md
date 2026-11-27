@@ -6,7 +6,7 @@ Student project, ML Group RPTU Kaiserslautern (AI software engineering), supervi
 
 Multi-agent setups are popular, and they use more tokens. This project tests whether splitting the work across roles (a *planner* and a *coder*) improves code generation, or whether a single agent that plans first does just as well.
 
-**Status (15.11.2026):** Phases 0–4 are done. The main run (Qwen2.5-Coder-1.5B-Instruct, 3 setups × 20 tasks × 3 runs) is in [results/main-5e7c865.jsonl](results/main-5e7c865.jsonl). First reading: A 75%, B 67%, C 68% of episodes passed; the differences are not significant, and C used about 2.7× A's tokens. Next is Phase 5: analysis. See [progress.md](progress.md).
+**Status (22.11.2026):** Phases 0–5 are done. Main run (Qwen2.5-Coder-1.5B-Instruct, 3 setups × 20 tasks × 3 runs): A 75%, B 67%, C 68% of episodes passed. The team is not better than the single agent (C − A = −6.7 points, 95% CI −21.7 to 6.7) and uses 2.7× its tokens. In the case studies, most failures of B and C start in the plan. Tables and plots: [analysis/out/main-5e7c865/](analysis/out/main-5e7c865/); case studies: [analysis/case_studies.md](analysis/case_studies.md). Next is Phase 6: the report. See [progress.md](progress.md).
 
 ---
 
@@ -73,8 +73,10 @@ scripts/                    check_env, check_executor,
                             check_pipeline, show_results             (exists)
 requirements.txt            generation packages (Colab + local)      (exists)
 requirements-analysis.txt   analysis packages (local only)           (exists)
-results/                    JSONL logs, one line per episode         (planned)
-analysis/                   tables, plots, statistics                (planned)
+results/                    JSONL logs, one line per episode         (exists)
+analysis/analysis.ipynb     tables, plots, statistics for one run    (exists)
+analysis/case_studies.md    tasks where the setups disagree          (exists)
+analysis/out/               the notebook's tables (CSV), plots (PNG) (exists)
 report/                     report and slides                        (planned)
 ```
 
@@ -97,7 +99,7 @@ python -m venv .venv
 # macOS/Linux: source .venv/bin/activate
 pip install torch                          # CPU build; see pytorch.org for a CUDA build
 pip install -r requirements.txt            # generation packages
-pip install -r requirements-analysis.txt   # numpy, pandas, scipy, matplotlib
+pip install -r requirements-analysis.txt   # numpy, pandas, scipy, matplotlib, ipykernel
 python scripts/check_env.py --skip-model   # checks Python, torch, MBPP loading
 ```
 
@@ -167,6 +169,16 @@ python scripts/check_pipeline.py
 The prompts are in [prompts/](prompts/). The dev tasks were drawn with `python -m src.data --n 5 --seed 0 --exclude data/tasks.json --out data/dev_tasks.json`.
 
 > ⚠️ This project runs model-generated code in a subprocess with a time limit. That is not a security sandbox, so run it on a disposable machine such as Colab.
+
+## Analysis
+
+[analysis/analysis.ipynb](analysis/analysis.ipynb) runs locally (CPU, a few seconds) after `pip install -r requirements-analysis.txt`:
+
+1. Open the notebook in VS Code or Jupyter and select the `.venv` kernel.
+2. Set `FILE` in the first code cell to a results file (default: `results/main-5e7c865.jsonl`).
+3. *Run All*. Tables (CSV) and plots (PNG) are shown and saved to `analysis/out/<results file>/`.
+
+It reports pass rate with 95% bootstrap CIs, per-task consistency over the 3 runs, a task × setup heatmap, cost (tokens, GPU time) and cost per extra solved task, failure types, and paired tests (exact sign test on tasks, McNemar on episodes). [analysis/case_studies.md](analysis/case_studies.md) reads the plans and code of the tasks where the setups disagree.
 
 ## Timeline
 

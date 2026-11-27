@@ -1,0 +1,4 @@
+setup,pass,syntax_error,test_error,timeout,wrong_answer,pasted tests
+A,45,0,0,0,15,3
+B,40,1,1,1,17,5
+C,41,0,3,0,16,12
