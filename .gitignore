@@ -32,6 +32,9 @@ slurm-*.out
 # Environment / secrets
 .env
 
+# Code knowledge graph (understand-anything plugin, local only)
+.ua/
+
 # OS / editor
 .DS_Store
 Thumbs.db
