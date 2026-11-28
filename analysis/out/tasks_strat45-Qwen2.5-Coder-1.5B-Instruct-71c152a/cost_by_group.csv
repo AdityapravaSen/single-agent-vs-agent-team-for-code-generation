@@ -1,0 +1,10 @@
+group,setup,total_tokens,output_tokens,GPU s
+easy,A,213.9,39.3,1.5
+easy,B,332.9,124.3,4.6
+easy,C,624.7,159.4,6.0
+medium,A,244.8,66.9,2.5
+medium,B,360.8,148.9,5.6
+medium,C,701.3,210.2,7.8
+hard,A,293.6,93.7,3.4
+hard,B,402.4,168.5,6.3
+hard,C,764.0,226.0,8.4

@@ -14,15 +14,76 @@ Running record of work done, decisions made and next steps. Newest entries at th
 | 1 | Data loading and test runner | ✅ Done |
 | 2 | Setup A end to end on 5 tasks | ✅ Done (dev run 1 on Colab) |
 | 3 | Setups B and C, plus logging | ✅ Done (prompt v3, dev run 3) |
-| 4 | Full experiment (3 × 20 × 3) | ✅ Main run done 15.11 (commit `5e7c865`); optional model extension not started |
-| 5 | Analysis | ✅ Main run analysed 22.11 (notebook, tables, plots, case studies); extra models optional |
+| 4 | Experiment | ✅ Pilot (20 tasks) 15.11; stratified run (45 tasks, main result) 28.11; extra models optional |
+| 5 | Analysis | ✅ Both runs analysed; notebook rewritten 28.11; case studies for both runs |
 | 6 | Report | ⚪ Not started |
 | 7 | Wrap up and talk (deadline 16.12.2026) | ⚪ Not started |
 
 ### Where to pick up next session
-- **Stratified run (D12):** create `data/tasks_strat45.json`, commit, push, run the Colab cell "Larger runs" (about 40 minutes), copy the results into `results/`, run `analysis/analysis.ipynb` with the new `FILE` and `TASKS`
-- **Phase 6, report** (presentation Monday 30.11): the 20-task run is the pilot, the stratified run the main result
+- **Phase 6, report** (presentation Monday 30.11): the stratified run is the main result, the 20-task run the pilot. Figures: `analysis/out/tasks_strat45-Qwen2.5-Coder-1.5B-Instruct-71c152a/`
 - Optional, extra models (D8): Gemma dev run done (file still on Google Drive); its main run can use the same stratified tasks
+
+---
+
+## 2026-11-28 (Sat): Stratified run and new analysis notebook
+
+### Stratified run (commit `71c152a`, Tesla T4, Qwen2.5-Coder-1.5B-Instruct)
+- 3 setups × 45 tasks × 3 runs = **405 episodes**, 35.5 minutes. Results: `results/tasks_strat45-Qwen2.5-Coder-1.5B-Instruct-71c152a.jsonl`
+- **Data quality:** all 405 episodes, one model, commit and GPU; 1 of 540 calls hit its token limit (C's planner, task 125, seed 2, a hard task failed by every setup); code from a python block 405/405; B planned 135/135; C's planner wrote code 8/135; tests pasted into the code A 4, B 7, C 34
+- The 3 `NameError`s are missing imports (`math`, `itertools`) and one undefined variable, not renamed functions
+
+| Setup | Pass rate | 95% CI | Std over seeds | Tokens per episode | GPU s per episode |
+|---|---|---|---|---|---|
+| A, single agent | **56.3%** (76/135) | 43.0–68.9 | 1.3 | 251 | 2.5 |
+| B, plan then code | 52.6% (71/135) | 39.3–65.2 | 2.6 | 365 (1.5× A) | 5.5 (2.2× A) |
+| C, planner + coder | 52.6% (71/135) | 40.0–65.2 | 1.3 | 697 (2.8× A) | 7.4 (3.0× A) |
+
+| Comparison | All tasks: difference (95% CI) | Sign test p | Easy | Medium | Hard |
+|---|---|---|---|---|---|
+| C vs. A (RQ1) | −3.7 (−13.3 to 5.9) | 0.79 | −6.7 | −8.9 | +4.4 |
+| C vs. B (RQ2) | 0.0 (−5.9 to 5.2) | 1.0 | 0.0 | +6.7 | −6.7 |
+| B vs. A | −3.7 (−14.1 to 6.7) | 0.63 | −6.7 | **−15.6** (−28.9 to −4.4) | +11.1 (−2.2 to 24.4) |
+
+| Group | A | B | C |
+|---|---|---|---|
+| easy | **82%** | 76% | 76% |
+| medium | **49%** | 33% | 40% |
+| hard | 38% | **49%** | 42% |
+
+- **RQ1:** no evidence that the team beats the single agent; the CI is narrower than in the pilot (about 19 points instead of 28) and still contains 0
+- **RQ2:** C and B are identical overall (71 vs. 71 passed): splitting the roles adds nothing beyond planning
+- **RQ3:** C costs 60,197 more tokens and 667 more GPU seconds than A and passes 5 fewer episodes: no gain. Cost rises with difficulty for every setup (C: 625 tokens on easy, 764 on hard)
+- **By difficulty:** A is best on easy and medium tasks, B on hard tasks. The only CI that excludes 0 is B vs. A on medium tasks; with 12 comparisons, one such result can be chance. Report as a trend, not as proof
+- Results agree with the pilot: no overall gain from planning or from the team, at 1.5–3× the cost
+- **Case studies** (`analysis/case_studies.md`, part 2): planning helped on task 14 (the plan names the triangle's area; A forgets the "/ 2" in all 3 runs), 140 (the plan spells out loops; A uses `sum(lst, [])`, which crashes on tuples) and 401 (nested tuples). Tasks 433 and 257 fail for B and C again, as in the pilot
+
+### Analysis notebook rewritten (`analysis/analysis.ipynb`)
+- 11 sections: 1 task selection (pool, difficulty measure, groups, sample, example tasks, histogram), 2 data quality, 3 pass rate, 4 pass rate by difficulty group, 5 statistical tests overall and per group with a forest plot, 6 per-task heatmap sorted by group, 7 variance, 8 cost overall, per group and per extra solved task, 9 failure types, 10 disagreements, 11 summary generated from the tables
+- Only `FILE` needs to be set. The difficulty groups are recomputed from the MBPP pool with `src.data.stratify`, so the pilot file gets groups too (it has 9 easy, 2 medium, 9 hard tasks; the earlier "8 / 3 / 9" used value cut-offs instead of the rank-based groups)
+- Tested on both runs in a scratch copy; the pilot's overall numbers match the 22.11 tables
+
+### Difficulty measure: validation and literature (notebook section 1, `difficulty_validity.csv`)
+- MBPP has no difficulty labels, so easy / medium / hard is our own operational definition. Checks on the stratified run:
+
+| Check | Tasks | Spearman ρ | p |
+|---|---|---|---|
+| AST nodes vs. cyclomatic complexity | pool, 252 | 0.79 | < 0.001 |
+| AST nodes vs. non-blank lines | pool, 252 | 0.80 | < 0.001 |
+| **AST nodes vs. pass rate** | this run, 45 | **−0.32** | **0.03** |
+| cyclomatic complexity vs. pass rate | this run, 45 | −0.13 | 0.38 |
+| non-blank lines vs. pass rate | this run, 45 | −0.29 | 0.05 |
+
+- Cutting the thirds by cyclomatic complexity instead puts 62% of pool tasks in the same group (cyclomatic complexity has only 10 distinct values, so many ties)
+- Pass rate by group, all setups together: easy 78%, medium 41%, hard 43%. Easy is clearly easier; medium and hard are close. For A alone the rate falls with each group (82 / 49 / 38)
+- **Literature** (search 28.11):
+  - Halstead (1977), *Elements of Software Science*: program size from operator and operand counts; AST node count is a size metric of this kind
+  - McCabe (1976), "A Complexity Measure", IEEE TSE SE-2(4): cyclomatic complexity
+  - PythonSaga (Yadav et al., 2024, arXiv 2401.03855): human annotators rated MBPP 89.6% easy, 10.4% medium, 0% hard. So our groups are relative to MBPP: "hard" = the hardest third of MBPP, not hard in absolute terms
+  - Sharifloo et al. (2025), "Where Do LLMs Still Struggle? An In-Depth Analysis of Code Generation Benchmarks", arXiv 2511.04355: uses the complexity of the ground-truth solution (cyclomatic complexity, code length, via the AST) to analyse benchmark difficulty
+  - MHPP (arXiv 2405.11430): MBPP covers mostly basic tasks (simple arithmetic, standard library)
+  - "Rethinking Code Complexity Through the Lens of Large Language Models" (arXiv 2602.07882): cyclomatic complexity misses much of what makes code hard for LLMs; consistent with our weaker cyclomatic correlation
+  - AutoCodeBench (arXiv 2508.09101): an alternative, empirical difficulty from how many model samples pass; not used here, since it would depend on the model under test
+- No paper found that stratifies MBPP by reference-solution size; this is stated as our choice in the report
 
 ---
 
@@ -30,7 +91,7 @@ Running record of work done, decisions made and next steps. Newest entries at th
 
 ### The problem
 - The 20 tasks are a fair random draw (seed 42, no hand-picking), but 20 is a small sample: chance decides how many tasks where planning might help end up in it, and the CIs are about 30 points wide
-- The random 20 are also unbalanced: 8 easy, 3 medium, 9 hard (by the measure below). Planning lost mostly on easy tasks (433, 240), so whether it helps on hard tasks is open
+- The random 20 are also unbalanced: 9 easy, 2 medium, 9 hard (by the measure below). Planning lost mostly on easy tasks (433, 240), so whether it helps on hard tasks is open
 - Picking tasks by hand was rejected: it cannot be justified, and the 20-task results would bias the choice
 
 ### The fix (D12)

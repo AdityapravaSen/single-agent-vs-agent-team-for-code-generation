@@ -1,0 +1,4 @@
+setup,input_tokens,output_tokens,total_tokens,GPU s,wall s,model calls,total tokens x A,GPU time x A
+A,184.13,66.62,250.76,2.46,2.53,1.0,1.0,1.0
+B,218.13,147.24,365.37,5.47,5.69,1.0,1.46,2.23
+C,498.13,198.53,696.66,7.4,7.54,2.0,2.78,3.01

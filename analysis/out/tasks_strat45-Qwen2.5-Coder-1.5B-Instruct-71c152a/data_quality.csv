@@ -1,0 +1,9 @@
+,value
+episodes (expected),405 (405)
+models / commits / GPUs,1 / 1 / 1
+model calls that hit the token limit,1 of 540
+code taken from a ```python block,405 of 405
+B answers with a 'Plan:' section,135 of 135
+C plans that contain code,8 of 135
+tests pasted into the code (A / B / C),4 / 7 / 34
+episode time (minutes),35.5

@@ -1,0 +1,6 @@
+check,tasks,Spearman rho,p
+AST nodes vs. cyclomatic complexity,pool (252),0.79,0.0
+AST nodes vs. non-blank lines,pool (252),0.8,0.0
+AST nodes vs. pass rate,this run (45),-0.32,0.032
+cyclomatic complexity vs. pass rate,this run (45),-0.13,0.3832
+non-blank lines vs. pass rate,this run (45),-0.29,0.0504

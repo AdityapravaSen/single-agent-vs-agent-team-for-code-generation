@@ -1,7 +1,14 @@
 # Case studies: tasks where the setups disagree
 
-Main run: Qwen2.5-Coder-1.5B-Instruct, commit `5e7c865`, `results/main-5e7c865.jsonl`.
-Read with `python scripts/show_results.py results/main-5e7c865.jsonl --full --task <id>`.
+Two runs, both Qwen2.5-Coder-1.5B-Instruct:
+- **Pilot:** 20 random tasks, commit `5e7c865`, `results/main-5e7c865.jsonl`. Tasks 433, 65, 240, 257, 448 (where planning hurt).
+- **Stratified run:** 45 tasks, 15 per difficulty group, commit `71c152a`, `results/tasks_strat45-Qwen2.5-Coder-1.5B-Instruct-71c152a.jsonl`. Tasks 14, 140, 401 (where planning helped). Tasks 433 and 257 are in this run too and fail the same way again (433: A 3, B 0, C 0; 257: A 3, B 1, C 2).
+
+Read the plans and the code with `python scripts/show_results.py <results file> --full --task <id>`.
+
+**Overall pattern.** The plan decides the outcome; the coder follows it faithfully in every case below. Planning **hurts** when it restates a simple task in other words and gets it wrong (433, 257, 240, 65). It **helps** when it makes the model write out a computation step by step that the single agent shortcuts or gets wrong (14, 140, 401). This matches the stratified results by difficulty: A is best on easy and medium tasks, B and C on hard ones (a trend; not significant).
+
+# Part 1, pilot run: where planning hurt
 
 The setups disagree on only 10 of the 20 tasks (`analysis/out/main-5e7c865/disagreements.csv`). The five tasks below have the largest spread or show a clear failure cause.
 
@@ -122,4 +129,61 @@ Results on the three tests, per run (correct: 49, 66, 88):
 | Coder ignores a correct plan | not seen |
 | Wrong function name | not seen in the main run (seen on dev task 237) |
 
-**Takeaway for the report.** With a 1.5B model, a plan is one more chance to misread the task. The coder treats the plan as the specification, so a wrong plan becomes wrong code. The tests in the prompt would catch most of these errors, but neither the planner nor the coder checks the plan against them. Planning helped on a few tasks (61, 64, 245: at most 1 more run passed), but those gains are smaller than these losses.
+**Takeaway (pilot).** With a 1.5B model, a plan is one more chance to misread the task. The coder treats the plan as the specification, so a wrong plan becomes wrong code. The tests in the prompt would catch most of these errors, but neither the planner nor the coder checks the plan against them. Planning helped on a few pilot tasks (61, 64, 245: at most 1 more run passed), but those gains are smaller than these losses.
+
+---
+
+# Part 2, stratified run: where planning helped
+
+## Runs passed, out of 3
+
+| Task | Group (difficulty) | What it asks | A | B | C | Why planning helped |
+|---|---|---|---|---|---|---|
+| 14 | easy (20) | Volume of a triangular prism | 0 | 3 | 3 | The plan names the triangle's area as a step; A forgets the "/ 2" every time |
+| 140 | hard (53) | Flatten a list of tuples into a set | 1 | 3 | 3 | The plan spells out the loops; A uses a one-line trick that crashes on tuples |
+| 401 | hard (53) | Add two nested tuples index by index | 1 | 3 | 2 | The plan spells out the nested loop and the tuple result; A adds at the wrong level or returns lists |
+
+## Task 14: the plan recalls the formula (A 0, B 3, C 3)
+
+Tests: `find_Volume(10, 8, 6) == 240`, i.e. (10 × 8 / 2) × 6.
+
+A, all 3 runs, multiplies the three numbers like a box: `return l * w * h` (gives 480). B and C first plan the triangle, for example C, seed 0:
+> 2. Calculate the area of the triangular base using the formula `base_length * height / 2`.
+> 3. Multiply the area of the triangular base by the prism height to get the volume.
+
+```python
+base_area = (base_length * height) / 2
+volume = base_area * prism_height
+```
+
+- Why it helped: the step "area of the triangular base" forces the model to think about the triangle, which the one-shot answer skips. This is the clearest case of planning working as intended.
+
+## Task 140: the plan avoids a fragile shortcut (A 1, B 3, C 3)
+
+Tests: `set(extract_singly([(3, 4, 5), (4, 5, 7), (1, 4)])) == {3, 4, 5, 7, 1}`.
+
+A, seeds 0 and 2: `return set(sum(lst, []))`. `sum` with a list start only works for lists of lists; the input holds tuples, so it crashes (`TypeError: can only concatenate list (not "tuple") to list`). A seed 1 used a loop and passed.
+
+All B and C runs follow a plan with explicit loops ("Iterate through each sublist… Add each number to the set"), and pass:
+```python
+result = set()
+for sublist in lst:
+    for num in sublist:
+        result.add(num)
+```
+
+- Why it helped: the plan describes the steps, so the code does them one by one instead of reaching for a clever one-liner that does not fit the input type.
+
+## Task 401: the plan gets the nesting right (A 1, B 3, C 2)
+
+Tests: `add_nested_tuples(((1, 3), (4, 5)), ((6, 7), (3, 9))) == ((7, 10), (7, 14))` (shortened).
+
+A fails in two different ways:
+- seed 0 builds the right numbers but returns lists instead of tuples, so the comparison fails;
+- seed 1 adds at the wrong level: `tuple(map(lambda x, y: x + y, tuple1, tuple2))` concatenates the inner tuples instead of adding their numbers.
+
+The plans spell out "iterate through the tuples using nested loops… collect the results in a new tuple", and the code follows. C seed 1 is the one planned run that fails: it returns a list, not a tuple.
+
+- Why it helped: a task with two levels of nesting needs exactly the kind of step list a plan provides.
+
+**Takeaway (stratified run).** Planning helps when the task needs several explicit steps (a formula with an extra factor, two nested levels) and the single agent takes a shortcut. It hurts when the task is simple enough to answer directly and the plan restates it wrongly. Both effects are real but small next to the 45-task sample, so the overall difference stays near zero.

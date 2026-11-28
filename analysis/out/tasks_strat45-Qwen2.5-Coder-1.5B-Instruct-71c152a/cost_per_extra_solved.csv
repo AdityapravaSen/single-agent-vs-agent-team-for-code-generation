@@ -1,0 +1,13 @@
+comparison,tasks,extra passed episodes,extra tokens,extra GPU s,tokens per extra solved,GPU s per extra solved
+C vs A,all tasks,-5,60197,666.8,no gain,no gain
+C vs A,easy,-3,18486,202.6,no gain,no gain
+C vs A,medium,-4,20544,240.6,no gain,no gain
+C vs A,hard,2,21167,223.6,10584,111.8
+C vs B,all tasks,0,44724,259.8,no gain,no gain
+C vs B,easy,0,13131,61.8,no gain,no gain
+C vs B,medium,3,15322,101.3,5107,33.8
+C vs B,hard,-3,16271,96.6,no gain,no gain
+B vs A,all tasks,-5,15473,407.0,no gain,no gain
+B vs A,easy,-3,5355,140.7,no gain,no gain
+B vs A,medium,-7,5222,139.3,no gain,no gain
+B vs A,hard,5,4896,127.0,979,25.4
